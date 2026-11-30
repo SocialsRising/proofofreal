@@ -566,3 +566,33 @@
   .mc-build b{font-weight:600}
   .mc-build small{color:var(--fg-3)}
 }
+
+/* ---------- Montra copilot v2: art, actions, share ---------- */
+.mm.inc{
+  .mc-hero{grid-template-columns:1fr;align-items:center;gap:18px;justify-items:stretch}
+  @media(min-width:900px){.mc-hero{grid-template-columns:1.05fr .95fr}}
+  .mc-hero-copy{display:grid;gap:14px;justify-items:start}
+  .mc-hero-art{position:relative}
+  .mc-hero-art::before{content:"";position:absolute;inset:6% 4%;border-radius:50%;background:radial-gradient(closest-side,rgba(74,108,247,.35),transparent);filter:blur(24px)}
+  .mc-hero-art img{position:relative;width:100%;height:auto;border-radius:22px;border:1px solid var(--line-hi);box-shadow:0 30px 70px -40px rgba(74,108,247,.7)}
+  .mc-share{background:linear-gradient(180deg,rgba(140,165,255,.16),rgba(140,165,255,.05))!important;color:var(--fg);transition:background .15s}
+  .mc-share:hover{background:rgba(140,165,255,.22)!important}
+  .mc-share b{color:var(--accent)}
+  .mc-top{margin-bottom:14px}
+  .mc-discord{display:grid!important;grid-template-columns:110px 1fr;gap:16px;align-items:center}
+  .mc-discord img{width:110px;height:110px;object-fit:cover;border-radius:16px;border:1px solid var(--line-hi)}
+  .mc-discord h3{font-size:1.15rem;margin:6px 0 10px}
+  .mc-missions a{color:var(--fg)}
+  .mc-missions a:hover{color:var(--accent)}
+  .mc-acts{display:flex;flex-wrap:wrap;gap:8px}
+  .mc-acts>div{display:grid;gap:3px}
+  .mc-acts small{font-size:.72rem;color:var(--fg-3);max-width:230px}
+  .mc-act{display:inline-flex;align-items:center;padding:8px 13px;border-radius:10px;border:1px solid rgba(140,165,255,.35);background:var(--accent-soft);color:var(--fg)!important;font-weight:600;font-size:.86rem;transition:border-color .15s,background .15s}
+  .mc-act:hover{border-color:var(--accent);background:rgba(140,165,255,.2)}
+  .mc-alpha{margin:2px 0 0;padding:10px 12px;border-radius:10px;border:1px dashed rgba(140,165,255,.45);font-size:.88rem;color:var(--fg-2)}
+  .mc-alpha a{font-weight:600}
+  .mc-art{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+  .mc-art figure{margin:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+  .mc-art img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+  .mc-art figcaption{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;font-size:.86rem;color:var(--fg-2)}
+}
