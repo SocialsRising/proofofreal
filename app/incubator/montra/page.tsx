@@ -15,7 +15,6 @@ const EARLY_TRADE = "https://montramarkets.xyz/token/0x2a67aee95a8e28307d720685c
 // Montra's own pools on Uniswap's app (Elysium), each with an "Add liquidity" button.
 const UNI_MONTRA_KNTQ = "https://app.uniswap.org/explore/pools/elysium/0x3e373dfe40db272433dca58527abac38dbd7acb0b6c92090c202a1eac7272a1d";
 const UNI_EARLY_HYPE = "https://app.uniswap.org/explore/pools/elysium/0xf74349b9e558806acbf5e4e9e3c3668c20ad2e10622392eb5c317f385205f025";
-const LAST_KEY = "early-montra:last";
 
 type Season = { points: string; trading: string; launching: string; levels: string; rank: number | null;
   next: { text: string } | null; top10?: { weeks: unknown[] } };
@@ -126,8 +125,8 @@ function Copilot() {
     // A one-time "results are in" card per wallet and day, with the EARLY Discord invite.
     try { const k = `early-montra-pop:${w}:${new Date().toISOString().slice(0, 10)}`; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, "1"); setPop(true); } } catch { setPop(true); }
   }, []);
-  // Returning visitors: reopen the last wallet they checked.
-  useEffect(() => { if (!wallet) { try { const last = localStorage.getItem(LAST_KEY); if (last && isAddress(last)) { setWallet(last); setInput(last); } } catch { /* private mode */ } } }, [wallet]);
+  // Every visit starts fresh: a ?w= link opens that wallet once, then the address leaves the URL so a refresh is blank.
+  useEffect(() => { if (params.get("w")) router.replace("/incubator/montra", { scroll: false }); }, [params, router]);
   useEffect(() => { if (wallet) load(wallet); }, [wallet, load]);
   useEffect(() => { try { setDone(dayKey ? JSON.parse(localStorage.getItem(dayKey) ?? "{}") : {}); } catch { setDone({}); } }, [dayKey]);
 
@@ -135,8 +134,6 @@ function Copilot() {
     const a = w.trim().toLowerCase();
     if (!isAddress(a)) return;
     setWallet(a); setInput(a);
-    try { localStorage.setItem(LAST_KEY, a); } catch { /* private mode */ }
-    router.replace(`/incubator/montra?w=${a}`, { scroll: false });
   }
   function tick(id: string) {
     const next = { ...done, [id]: !done[id] };
