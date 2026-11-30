@@ -24,6 +24,10 @@ const COMMANDS = [
 
 export async function POST(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  try { return await setup(); } catch (e) { return NextResponse.json({ error: (e as Error).message.slice(0, 300) }, { status: 500 }); }
+}
+
+async function setup() {
   const missing = Object.entries({ DISCORD_APP_ID: env.appId, DISCORD_PUBLIC_KEY: env.publicKey, DISCORD_BOT_TOKEN: env.botToken }).filter(([, v]) => !v).map(([k]) => k);
   if (missing.length) return NextResponse.json({ error: `Missing env: ${missing.join(", ")}` }, { status: 500 });
   const done: string[] = [];
