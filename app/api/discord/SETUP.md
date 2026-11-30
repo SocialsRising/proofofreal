@@ -11,7 +11,7 @@ Already done: the app exists and the bot is in the server.
 3. **Streaks (optional, 1 minute).** Vercel → proofofreal → **Storage → Create Database → Upstash for Redis** (free) → connect to proofofreal → Redeploy.
 4. **Discord Developer Portal** → **General Information** → **Interactions Endpoint URL** =
    `https://proofofreal.app/api/discord/interactions` → **Save Changes**.
-5. Create a **#montra-daily** text channel in the server.
+5. Reminders post in **#montra-private-alpha** (holders channel): in that channel's settings → Permissions → add the bot → allow **View Channel** and **Send Messages**.
 6. Tell Claude "done": it runs the one-time setup (registers the commands, creates the 3 region roles).
 
-Reminders then post on their own at 00:00 / 08:00 / 16:00 UTC (Vercel Cron), tagging only people who chose that region with `/region`.
+Reminders then post in #montra-private-alpha on their own at 00:00 / 08:00 / 16:00 UTC (Vercel Cron), tagging only people who chose that region with `/region`.

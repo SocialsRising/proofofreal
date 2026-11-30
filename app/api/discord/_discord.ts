@@ -14,7 +14,8 @@ export const env = {
   kvToken: process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN ?? "",
 };
 export const SITE_MONTRA = "https://proofofreal.app/montra";
-export const CHECKIN_CHANNEL = "montra-daily";
+/** The holders channel where reminders post (the bot needs View Channel + Send Messages there). */
+export const CHECKIN_CHANNEL = "montra-private-alpha";
 
 /** Region roles the bot creates and assigns (opt-in reminders). Times are UTC. */
 export const REGIONS = {
