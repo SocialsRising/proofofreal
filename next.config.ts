@@ -12,6 +12,10 @@ const incubatorHeaders = [
 const apiHeaders = incubatorHeaders.map((h) => (h.key === "Content-Security-Policy" ? { ...h, value: "default-src 'none'; frame-ancestors 'none'" } : h));
 
 const nextConfig: NextConfig = {
+  // Olympus (the Kalos terminal) is parked: its code stays for a future aggregator, the page points to the airdrop copilot.
+  async redirects() {
+    return [{ source: "/incubator/olympus", destination: "/incubator/montra", permanent: false }];
+  },
   async headers() {
     return [
       ...["/incubator", "/incubator/:path*"].map((source) => ({ source, headers: incubatorHeaders })),

@@ -1,7 +1,7 @@
 // Discord slash commands for the EARLY server: /checkin, /region, /montra, /help, and /missions (EARLY holders).
 // Discord calls this URL; every request is signature-checked before anything else runs.
 import { after, NextResponse } from "next/server";
-import { CHECKIN_CHANNEL, CREATOR_ROLES, GEM_ALERTS_ROLE, GEM_POSTER_ROLES, HOLDER_ROLES, POST_COOLDOWN, REGIONS, SITE_MONTRA, discord, env, guildId, guildRoles, kv, roleByName, today, verifyDiscord, yesterday, type Region } from "../_discord";
+import { CHECKIN_CHANNEL, CREATOR_ROLES, GEM_ALERTS_ROLE, GEM_POSTER_ROLES, HOLDER_ROLES, POST_COOLDOWN, REGIONS, pingWindow, SITE_MONTRA, discord, env, guildId, guildRoles, kv, roleByName, today, verifyDiscord, yesterday, type Region } from "../_discord";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,6 +31,11 @@ async function cooldown(kind: string, userId: string) {
   return Number(await kv("TTL", `cd:${kind}:${userId}`).catch(() => 0)) || 0;
 }
 const hours = (s: number) => `${Math.ceil(s / 3600)}h`;
+/** The first post of each kind in an 8-hour window pings; later ones post quietly. No store = always ping. */
+async function pingSlot(kind: string) {
+  if (!env.kvUrl) return true;
+  return (await kv("SET", `ping:${kind}:${pingWindow()}`, "1", "NX", "EX", 9 * 3600).catch(() => "OK")) !== null;
+}
 
 async function gem(i: Interaction, token: string, thesis: string) {
   const user = i.member!.user.id;
@@ -39,7 +44,7 @@ async function gem(i: Interaction, token: string, thesis: string) {
   thesis = thesis.trim().replace(/\s+/g, " ");
   if (!thesisOk(thesis)) return reply("Keep the thesis to **1–2 sentences** (40–300 characters) with your real conviction: what it is, and why now.", { ephemeral: true });
   const wait = await cooldown("gem", user);
-  if (wait) return reply(`One gem every 6 hours keeps the quality high. Try again in ${hours(wait)}.`, { ephemeral: true });
+  if (wait) return reply(`One gem every 8 hours keeps the quality high. Try again in ${hours(wait)}.`, { ephemeral: true });
   const t = token.trim();
   let title = t.startsWith("$") ? t : /^0x[0-9a-fA-F]{40}$/.test(t) ? `${t.slice(0, 6)}…${t.slice(-4)}` : `$${t.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12)}`;
   const fields: { name: string; value: string; inline?: boolean }[] = [];
@@ -50,10 +55,10 @@ async function gem(i: Interaction, token: string, thesis: string) {
       if (d.marketCapUsd) fields.push({ name: "Market cap", value: `$${Math.round(d.marketCapUsd).toLocaleString()}`, inline: true });
       if (d.holders) fields.push({ name: "Holders", value: d.holders.toLocaleString(), inline: true });
     }
-    fields.push({ name: "Links", value: `[Montra](https://montramarkets.xyz/token/${t.toLowerCase()}) · [Olympus](https://proofofreal.app/incubator/olympus?t=${t.toLowerCase()})\n\`${t.toLowerCase()}\`` });
+    fields.push({ name: "Links", value: `[Montra](https://montramarkets.xyz/token/${t.toLowerCase()})\n\`${t.toLowerCase()}\`` });
   }
   const roles = await guildRoles();
-  const alerts = roleByName(roles, GEM_ALERTS_ROLE);
+  const alerts = (await pingSlot("gem")) ? roleByName(roles, GEM_ALERTS_ROLE) : undefined;
   return NextResponse.json({ type: 4, data: {
     content: `${alerts ? `<@&${alerts.id}> ` : ""}💎 New Elysium gem from <@${user}>`,
     embeds: [{ title: `💎 ${title}`, description: thesis, color: 0x8ca5ff, fields, footer: { text: "Not financial advice. DYOR. Low-quality calls lose the Elysium Gem role." } }],
@@ -72,9 +77,9 @@ async function boost(i: Interaction, link: string, note: string) {
   note = note.trim().replace(/\s+/g, " ");
   if (!thesisOk(note)) return reply("Add **1–2 sentences** (40–300 characters) on what the post covers and why it's worth boosting.", { ephemeral: true });
   const wait = await cooldown("boost", user);
-  if (wait) return reply(`One boost every 6 hours keeps the feed strong. Try again in ${hours(wait)}.`, { ephemeral: true });
+  if (wait) return reply(`One boost every 8 hours keeps the feed strong. Try again in ${hours(wait)}.`, { ephemeral: true });
   const roles = await guildRoles();
-  const creators = roles.find((r) => CREATOR_ROLES.includes(r.name.toLowerCase()));
+  const creators = (await pingSlot("boost")) ? roles.find((r) => CREATOR_ROLES.includes(r.name.toLowerCase())) : undefined;
   return NextResponse.json({ type: 4, data: {
     content: `${creators ? `<@&${creators.id}> ` : ""}📣 Boost request from <@${user}>: like, repost and quote 👇\n${url.href}`,
     embeds: [{ description: note, color: 0x6fdda3, footer: { text: "Tag EARLY + Montra. Low-quality posts lose the Elysium Creator role." } }],
@@ -176,8 +181,8 @@ export async function POST(req: Request) {
           "`/montra`: free Montra airdrop Copilot",
           "`/missions`: personalized missions (EARLY holders: Hatchling and up)",
           "",
-          "**💎 `/gem`**: share a high-conviction Elysium gem: the token + a **1–2 sentence thesis** with real research. Pings everyone on `/alerts`. Needs the **Elysium Gem** role; low-quality calls lose it.",
-          "**📣 `/boost`**: share your high-quality content (tag EARLY + Montra, e.g. an Elysium gems list) + a **1–2 sentence** note for fellow creators to boost. Needs the **Elysium Creator** role; low-quality posts lose it.",
+          "**💎 `/gem`**: share a high-conviction Elysium gem: the token + a **1–2 sentence thesis** with real research. Pings `/alerts` members (first gem of each 8-hour window). Needs the **Elysium Gem** role; low-quality calls lose it.",
+          "**📣 `/boost`**: share your high-quality content (tag EARLY + Montra, e.g. an Elysium gems list) + a **1–2 sentence** note for fellow creators to boost (first boost of each 8-hour window pings). Needs the **Elysium Creator** role; low-quality posts lose it.",
           "`/alerts`: turn gem pings on or off",
           "-# Check-ins and missions aren't official Montra airdrop points. Nothing here is financial advice.",
         ].join("\n"), { ephemeral: true });

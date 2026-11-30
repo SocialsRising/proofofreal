@@ -10,14 +10,12 @@ import { LINKS } from "../_lib/config";
 
 const API = "https://api.montramarkets.xyz/api/airdrop";
 const AIRDROP = "https://montramarkets.xyz/airdrop";
-const MONTRA_TOKEN = "https://montramarkets.xyz/token/0x063f7cc5339f92a5fd7baf3d22233044fda1f327";
-const KALOS_MONTRA_POOL = "https://www.kalos.fun/swap/pools/0x50ee1bb0e0d244f1f57d2bd7381fc4e41a0bb06bf328dbdc91e7d83135d2183f";
-const KALOS_NEW_POOL = "https://www.kalos.fun/swap/pools/new";
+const CONTRIBUTE = "https://montramarkets.xyz/airdrop/contribute?tab=mine";
+const EARLY_TRADE = "https://montramarkets.xyz/token/0x2a67aee95a8e28307d720685cf3e8b0ab10284a5";
+// Montra's own pools on Uniswap's app (Elysium), each with an "Add liquidity" button.
+const UNI_MONTRA_KNTQ = "https://app.uniswap.org/explore/pools/elysium/0x3e373dfe40db272433dca58527abac38dbd7acb0b6c92090c202a1eac7272a1d";
+const UNI_EARLY_HYPE = "https://app.uniswap.org/explore/pools/elysium/0xf74349b9e558806acbf5e4e9e3c3668c20ad2e10622392eb5c317f385205f025";
 const LAST_KEY = "early-montra:last";
-const ART = [
-  { src: "/montra/early-montra-art-1.jpg", thumb: "/montra/montra-1.webp", name: "Hermes & the blue monster" },
-  { src: "/montra/early-montra-art-2.jpg", thumb: "/montra/montra-2.webp", name: "The goddess & the grump" },
-];
 
 type Season = { points: string; trading: string; launching: string; levels: string; rank: number | null;
   next: { text: string } | null; top10?: { weeks: unknown[] } };
@@ -62,7 +60,7 @@ function parts(d: Data): Part[] {
       key: "early", title: "Early adopters", counts: "Trading and launching on Montra this season.",
       on: s ? n(s.points) > 0 : null,
       stat: s == null ? "Couldn't load" : <><b>{fmt(s.points)}</b> pts{s.rank ? <> · #{fmt(s.rank)}</> : null}<small>trade {fmt(s.trading)} · launch {fmt(s.launching)} · levels {fmt(s.levels)}</small></>,
-      acts: [{ label: "Launch a token (+100)", href: "/incubator/elysium/launch" }, { label: "Trade on Montra", href: "https://montramarkets.xyz/explore" }],
+      acts: [{ label: "Launch a token (+100)", href: "/incubator/elysium/launch" }, { label: "Trade $EARLY on Montra", href: EARLY_TRADE }],
       extra: <p className="mc-alpha">🔒 Want exclusive private alpha on Elysium gems before they run? <a href={LINKS.discord} target="_blank" rel="noopener noreferrer">Join the EARLY Discord →</a></p>,
     },
     {
@@ -77,16 +75,15 @@ function parts(d: Data): Part[] {
       on: l ? n(l.points) > 0 || n(l.inRangeUsd) > 0 : null,
       stat: l == null ? "Couldn't load, try again" : <><b>{fmt(l.points)}</b> pts{lpWallets ? <small>only {lpWallets} wallets LP today: low competition</small> : null}</>,
       acts: [
-        { label: "MONTRA pool (counts)", href: MONTRA_TOKEN, note: "Advanced: ask in Discord for a walkthrough" },
-        { label: "Easy: Kalos MONTRA/HYPE", href: KALOS_MONTRA_POOL, note: "Earns trading fees, not Montra LP points" },
-        { label: "Start an EARLY/HYPE pool", href: KALOS_NEW_POOL, note: "On Kalos: earns fees, deepens $EARLY trading" },
+        { label: "Add LP: MONTRA/KNTQ", href: UNI_MONTRA_KNTQ, note: "Counts for LP points every day" },
+        { label: "Add LP: EARLY/HYPE", href: UNI_EARLY_HYPE, note: "Earns once $EARLY passes ~$500K market cap" },
       ],
     },
     {
       key: "content", title: "Content & referrals", counts: "Original posts, threads, videos and real referrals.",
       on: c ? n(c.points) > 0 : null,
       stat: c == null ? "Couldn't load, try again" : <><b>{fmt(c.points)}</b> pts · {c.approved} approved</>,
-      acts: [{ label: "Submit your post", href: AIRDROP }, { label: "Grab art to post ↓", href: "#art" }],
+      acts: [{ label: "Submit your content", href: CONTRIBUTE }],
     },
   ];
 }
@@ -97,8 +94,8 @@ function missions(d: Data): { id: string; text: string; href?: string }[] {
   if (s?.next?.text) out.push({ id: "next", text: `Next milestone: ${s.next.text}` });
   if (!n(s?.launching)) out.push({ id: "launch", text: "Launch a token today (+100 pts)", href: "/incubator/elysium/launch" });
   if (!s?.top10?.weeks?.length) out.push({ id: "top10", text: "Hold one Top 10 token you believe in for a day" });
-  if (!n(s?.trading)) out.push({ id: "trade", text: "Make one real trade on Montra", href: "https://montramarkets.xyz/explore" });
-  if (!n(d.contrib?.points)) out.push({ id: "post", text: "Post about a Montra project and submit it", href: AIRDROP });
+  if (!n(s?.trading)) out.push({ id: "trade", text: "Make one real trade on Montra", href: EARLY_TRADE });
+  if (!n(d.contrib?.points)) out.push({ id: "post", text: "Post about a Montra project and submit it", href: CONTRIBUTE });
   out.push({ id: "discord", text: "Check in on the EARLY Discord", href: LINKS.discord });
   return out.slice(0, 6);
 }
@@ -117,6 +114,7 @@ function Copilot() {
   const [data, setData] = useState<Data | null>(null);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState<Record<string, boolean>>({});
+  const [pop, setPop] = useState(false);
   const dayKey = wallet ? `early-montra:${wallet}:${new Date().toISOString().slice(0, 10)}` : "";
 
   const load = useCallback(async (w: string) => {
@@ -125,6 +123,8 @@ function Copilot() {
       get<Season>(`/wallets/${w}`), get<Retro>(`/retro/wallets/${w}`), get<Lps>(`/lps/wallets/${w}`), get<LpsAll>("/lps", 1), get<Contrib>(`/contributions/wallets/${w}`), get<Top10>("/top10"),
     ]);
     setData({ season, retro, lps, lpsAll, contrib, top10 }); setLoading(false);
+    // A one-time "results are in" card per wallet and day, with the EARLY Discord invite.
+    try { const k = `early-montra-pop:${w}:${new Date().toISOString().slice(0, 10)}`; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, "1"); setPop(true); } } catch { setPop(true); }
   }, []);
   // Returning visitors: reopen the last wallet they checked.
   useEffect(() => { if (!wallet) { try { const last = localStorage.getItem(LAST_KEY); if (last && isAddress(last)) { setWallet(last); setInput(last); } } catch { /* private mode */ } } }, [wallet]);
@@ -150,6 +150,22 @@ function Copilot() {
   const share = data ? `My MONTRA airdrop check: ${inCount}/5 parts, ${fmt(data.season?.points)} Season 2 pts 🐦\n\nCheck yours free 👉 proofofreal.app/montra` : "";
   return (
     <>
+      {pop && data && (
+        <div className="mc-pop" role="dialog" aria-modal aria-label="Your results" onClick={() => setPop(false)}>
+          <div className="mc-pop-card" onClick={(e) => e.stopPropagation()}>
+            <img src="/montra/montra-2.webp" alt="" />
+            <div>
+              <h3>Your airdrop check is ready 🐦</h3>
+              <p><b>{inCount}/5</b> parts · <b>{fmt(data.season?.points)}</b> Season 2 pts. Your to-do list is below.</p>
+              <p className="muted">Want private alpha on Elysium gems and creators boosting your posts? Join the EARLY Discord.</p>
+              <div className="mc-pop-ctas">
+                <a className="btn primary" href={LINKS.discord} target="_blank" rel="noopener noreferrer">Join the Discord ↗</a>
+                <button className="btn" onClick={() => setPop(false)}>See my results</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       <section className="mc-hero">
         <div className="mc-hero-copy">
           <div className="eyebrow live"><i />Free · EARLY Montra Copilot</div>
@@ -213,22 +229,13 @@ function Copilot() {
         </section>
       )}
 
-      <section className="blk" id="art">
-        <div className="sh"><div className="eyebrow">Art to share</div><h2>Post it, tag Montra, earn content points</h2></div>
-        <div className="mc-art">
-          {ART.map((a) => (
-            <figure key={a.src}><img src={a.thumb} alt={a.name} loading="lazy" /><figcaption><span>{a.name}</span><a className="btn sm" href={a.src} download>Download</a></figcaption></figure>
-          ))}
-        </div>
-      </section>
-
       <section className="blk">
-        <div className="sh"><div className="eyebrow">Build with EARLY</div><h2>Turn points into a project</h2></div>
+        <div className="sh"><div className="eyebrow">Build with EARLY</div><h2>Turn experiments into $MONTRA airdrop</h2></div>
         <div className="mc-build">
-          <Link href="/incubator/elysium/launch"><span>📈</span><b>Launch a token</b><small>Stock meme, meme or utility</small></Link>
+          <Link href="/incubator/elysium/launch"><span>📈</span><b>Launch stock meme token</b><small>+100 pts a launch, levels pay more</small></Link>
           <Link href="/incubator/genesis"><span>🎨</span><b>Genesis NFTs</b><small>Mint with a community</small></Link>
           <Link href="/incubator/anvil"><span>⚒️</span><b>JPEG Anvil</b><small>Swap NFT ⇄ token</small></Link>
-          <Link href="/incubator/olympus"><span>🏛️</span><b>Olympus</b><small>Trade EARLY tokens</small></Link>
+          <a href={LINKS.montraMonsters} target="_blank" rel="noopener noreferrer"><span>👾</span><b>Montra Monsters</b><small>The EARLY collection on OpenSea ↗</small></a>
         </div>
       </section>
 

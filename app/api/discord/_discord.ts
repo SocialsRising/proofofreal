@@ -31,7 +31,9 @@ export const CREATOR_ROLES = ["elysium creator", "elysium creators"];
 /** Opt-in role the bot manages: pinged for every /gem post. */
 export const GEM_ALERTS_ROLE = "Gem alerts";
 /** Seconds between posts per member. */
-export const POST_COOLDOWN = 6 * 3600;
+export const POST_COOLDOWN = 8 * 3600;
+/** Current 8-hour ping window, aligned to the Asia/Europe/USA reminders (00/08/16 UTC). */
+export const pingWindow = () => `${today()}:${Math.floor(new Date().getUTCHours() / 8)}`;
 
 /** Vulcan-managed EARLY holder roles, lowest first. Any of them unlocks holder commands. */
 export const HOLDER_ROLES = ["hatchling", "scout", "builder", "commander", "olympian"];
