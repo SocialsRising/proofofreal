@@ -1,7 +1,7 @@
 // One-time (and re-runnable) setup: registers the slash commands in the EARLY server and creates the three region
 // roles if missing (new roles sit below the bot's, so it can assign them). Authorization: Bearer CRON_SECRET.
 import { NextResponse } from "next/server";
-import { CHECKIN_CHANNEL, GEM_ALERTS_ROLE, REGIONS, authorized, discord, env, guildId, guildRoles, roleByName } from "../_discord";
+import { CHECKIN_CHANNEL, GEM_ALERTS_ROLE, REGIONS, authorized, discord, env, findCheckinChannel, guildId, guildRoles, roleByName } from "../_discord";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,7 +56,15 @@ async function setup() {
     done.push(`created role "${name}"`);
   }
   for (const want of ["Elysium Gem", "Elysium Creator"]) if (!roles.some((r) => r.name.toLowerCase().startsWith(want.toLowerCase()))) done.push(`note: create the "${want}" role`);
-  const channels = await discord<{ name: string; type: number }[]>(`/guilds/${gid}/channels`);
-  if (!channels.some((c) => c.type === 0 && c.name === CHECKIN_CHANNEL)) done.push(`note: the bot can't see #${CHECKIN_CHANNEL}: give EARLY AI View Channel, Send Messages and Read Message History there`);
+  const channels = await discord<{ id: string; name: string; type: number }[]>(`/guilds/${gid}/channels`);
+  const ch = findCheckinChannel(channels);
+  if (!ch) {
+    const near = channels.filter((c) => /montra|alpha/i.test(c.name)).map((c) => `#${c.name} (type ${c.type})`);
+    done.push(`note: no #${CHECKIN_CHANNEL} found. ${near.length ? `Similar: ${near.join(", ")}` : `The bot sees ${channels.length} channels, none with "montra" or "alpha".`}`);
+  } else {
+    // Read Message History check: the 8-hour /gem and /boost limits depend on it.
+    const read = await discord(`/channels/${ch.id}/messages?limit=1`).then(() => "ok").catch((e: Error) => e.message.slice(0, 120));
+    done.push(read === "ok" ? `channel #${ch.name}: bot can read it` : `note: found #${ch.name} but can't read it (${read}): allow View Channel + Read Message History`);
+  }
   return NextResponse.json({ ok: true, done });
 }

@@ -16,6 +16,11 @@ export const env = {
 export const SITE_MONTRA = "https://proofofreal.app/montra";
 /** The holders channel where reminders post (the bot needs View Channel + Send Messages there). */
 export const CHECKIN_CHANNEL = "montra-private-alpha";
+type Channel = { id: string; name: string; type: number };
+const bare = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+/** The bot's channel, matched loosely so emoji or symbols in the name ("🔒・montra-private-alpha") still count. */
+export const findCheckinChannel = (channels: Channel[]) =>
+  channels.find((c) => (c.type === 0 || c.type === 5) && bare(c.name).includes(bare(CHECKIN_CHANNEL)));
 
 /** Region roles the bot creates and assigns (opt-in reminders). Times are UTC. */
 export const REGIONS = {
