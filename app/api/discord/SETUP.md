@@ -1,24 +1,17 @@
-# EARLY Discord bot: setup (about 10 minutes, once)
+# EARLY Discord bot: setup
 
-The bot runs on this site (no extra server). Commands: `/checkin` (streaks), `/region` (opt-in daily reminders),
-`/montra`, `/help`, `/missions` (EARLY holders with a Vulcan role: Hatchling, Scout, Builder, Commander or Olympian).
-It only reads Vulcan's roles; it creates and manages just three of its own: "Asia check-ins", "Europe check-ins", "USA check-ins".
+Already done: the app exists and the bot is in the server.
 
-1. **Create the app** at https://discord.com/developers/applications → New Application ("EARLY").
-   - General Information: copy **Application ID** and **Public Key**.
-   - Bot: Reset Token → copy the **bot token** (keep it secret).
-2. **Invite it** (OAuth2 → URL Generator): scopes `bot` + `applications.commands`; permissions
-   `Send Messages`, `Manage Roles`, `View Channels`. Open the URL and add it to the EARLY server.
-   In Server Settings → Roles, drag the bot's role **above** the three "… check-ins" roles (Discord requires this to assign them).
-3. **Server ID**: Discord Settings → Advanced → Developer Mode on, then right-click the server → Copy Server ID.
-4. **Vercel → proofofreal → Settings → Environment Variables** (Production), then redeploy:
-   - `DISCORD_APP_ID`, `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`
-   - `CRON_SECRET`: any long random string
-5. **Streaks**: Vercel → Storage → Create → **Upstash for Redis** (free) → connect to proofofreal. It adds the KV env vars itself.
-6. **Interactions URL**: back in the Discord app's General Information, set **Interactions Endpoint URL** to
-   `https://proofofreal.app/api/discord/interactions` and Save (Discord checks it right away).
-7. **GitHub → Settings → Secrets and variables → Actions**: add `CRON_SECRET` (same value as in Vercel).
-   Then Actions → "Discord daily reminders" → Run workflow → `setup`. That registers the commands and creates the region roles.
-8. Create a **#montra-daily** text channel (reminders post there). Optional: a holders-only channel for `/missions`.
+1. **Bot token.** Discord Developer Portal → your app → **Bot** → **Reset Token** → copy it (it's a password: don't share it).
+2. **Vercel** → proofofreal → **Settings → Environment Variables** → add these four (Production), then **Deployments → ⋯ → Redeploy**:
+   - `DISCORD_APP_ID` = `1576975893417431060`
+   - `DISCORD_PUBLIC_KEY` = `3315394c26c60d60ff6cdce8f0a98c4294fc2801d84f294e10b01e127fd468fa`
+   - `DISCORD_BOT_TOKEN` = the token from step 1
+   - `CRON_SECRET` = the value in `.env.discord.local` in the project folder (a random secret made for you; never committed)
+3. **Streaks (optional, 1 minute).** Vercel → proofofreal → **Storage → Create Database → Upstash for Redis** (free) → connect to proofofreal → Redeploy.
+4. **Discord Developer Portal** → **General Information** → **Interactions Endpoint URL** =
+   `https://proofofreal.app/api/discord/interactions` → **Save Changes**.
+5. Create a **#montra-daily** text channel in the server.
+6. Tell Claude "done": it runs the one-time setup (registers the commands, creates the 3 region roles).
 
-Reminders post at 00:00 (Asia), 08:00 (Europe) and 16:00 UTC (USA), mentioning only people who picked that region.
+Reminders then post on their own at 00:00 / 08:00 / 16:00 UTC (Vercel Cron), tagging only people who chose that region with `/region`.

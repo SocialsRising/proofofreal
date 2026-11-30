@@ -1,7 +1,7 @@
 // Discord slash commands for the EARLY server: /checkin, /region, /montra, /help, and /missions (EARLY holders).
 // Discord calls this URL; every request is signature-checked before anything else runs.
 import { after, NextResponse } from "next/server";
-import { CHECKIN_CHANNEL, HOLDER_ROLES, REGIONS, SITE_MONTRA, discord, env, guildRoles, kv, roleByName, today, verifyDiscord, yesterday, type Region } from "../_discord";
+import { CHECKIN_CHANNEL, HOLDER_ROLES, REGIONS, SITE_MONTRA, discord, env, guildId, guildRoles, kv, roleByName, today, verifyDiscord, yesterday, type Region } from "../_discord";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,13 +33,13 @@ async function checkin(userId: string) {
 }
 
 async function region(userId: string, choice: string) {
-  const roles = await guildRoles();
+  const [roles, gid] = await Promise.all([guildRoles(), guildId()]);
   const want = choice as Region | "off";
   const ops: Promise<unknown>[] = [];
   for (const [k, r] of Object.entries(REGIONS)) {
     const role = roleByName(roles, r.role);
     if (!role) continue;
-    const path = `/guilds/${env.guildId}/members/${userId}/roles/${role.id}`;
+    const path = `/guilds/${gid}/members/${userId}/roles/${role.id}`;
     ops.push(discord(path, { method: k === want ? "PUT" : "DELETE" }).catch(() => null));
   }
   await Promise.all(ops);
@@ -78,7 +78,7 @@ export async function POST(req: Request) {
   try { i = JSON.parse(body); } catch { return new NextResponse("Bad request", { status: 400 }); }
   if (i.type === 1) return NextResponse.json({ type: 1 }); // Discord's PING
   if (i.type !== 2 || !i.data || !i.member) return reply("Use the commands inside the EARLY server.", { ephemeral: true });
-  if (i.guild_id !== env.guildId) return reply("This bot only works in the EARLY server.", { ephemeral: true });
+  if (!i.guild_id || i.guild_id !== (await guildId().catch(() => ""))) return reply("This bot only works in the EARLY server.", { ephemeral: true });
   const user = i.member.user.id, opt = (n: string) => i.data!.options?.find((o) => o.name === n)?.value;
   try {
     switch (i.data.name) {

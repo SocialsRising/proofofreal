@@ -1,5 +1,5 @@
 // EARLY's Discord bot, run as Discord "interactions" over HTTP on this site (no always-on server).
-// Env (Vercel): DISCORD_APP_ID, DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, DISCORD_GUILD_ID, CRON_SECRET, and an Upstash/Vercel KV
+// Env (Vercel): DISCORD_APP_ID, DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, CRON_SECRET (DISCORD_GUILD_ID optional), and an Upstash/Vercel KV
 // REST store (KV_REST_API_URL + KV_REST_API_TOKEN, or UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN) for streaks.
 // The bot never touches Vulcan's holder roles: it only reads them. It only manages its own three region roles.
 import { createPublicKey, timingSafeEqual, verify } from "node:crypto";
@@ -54,8 +54,18 @@ export async function discord<T = unknown>(path: string, init: RequestInit = {})
   return (r.status === 204 ? null : await r.json()) as T;
 }
 
+/** The EARLY server's id: DISCORD_GUILD_ID if set, else the one server the bot is in. */
+let guildCache: string | null = null;
+export async function guildId(): Promise<string> {
+  if (env.guildId) return env.guildId;
+  if (guildCache) return guildCache;
+  const gs = await discord<{ id: string }[]>("/users/@me/guilds");
+  if (gs.length !== 1) throw new Error(`The bot is in ${gs.length} servers: set DISCORD_GUILD_ID to the EARLY server's id.`);
+  return (guildCache = gs[0].id);
+}
+
 type Role = { id: string; name: string };
-export const guildRoles = () => discord<Role[]>(`/guilds/${env.guildId}/roles`);
+export const guildRoles = async () => discord<Role[]>(`/guilds/${await guildId()}/roles`);
 export const roleByName = (roles: Role[], name: string) => roles.find((r) => r.name.toLowerCase() === name.toLowerCase());
 
 /** Minimal Upstash/Vercel KV REST client. Returns null (feature off) when no store is configured. */

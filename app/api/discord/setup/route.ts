@@ -1,7 +1,7 @@
 // One-time (and re-runnable) setup: registers the slash commands in the EARLY server and creates the three region
-// roles if missing. Called from the GitHub Actions "setup" run with Authorization: Bearer CRON_SECRET.
+// roles if missing (new roles sit below the bot's, so it can assign them). Authorization: Bearer CRON_SECRET.
 import { NextResponse } from "next/server";
-import { CHECKIN_CHANNEL, REGIONS, authorized, discord, env, guildRoles, roleByName } from "../_discord";
+import { CHECKIN_CHANNEL, REGIONS, authorized, discord, env, guildId, guildRoles, roleByName } from "../_discord";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,18 +24,19 @@ const COMMANDS = [
 
 export async function POST(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  const missing = Object.entries({ DISCORD_APP_ID: env.appId, DISCORD_PUBLIC_KEY: env.publicKey, DISCORD_BOT_TOKEN: env.botToken, DISCORD_GUILD_ID: env.guildId }).filter(([, v]) => !v).map(([k]) => k);
+  const missing = Object.entries({ DISCORD_APP_ID: env.appId, DISCORD_PUBLIC_KEY: env.publicKey, DISCORD_BOT_TOKEN: env.botToken }).filter(([, v]) => !v).map(([k]) => k);
   if (missing.length) return NextResponse.json({ error: `Missing env: ${missing.join(", ")}` }, { status: 500 });
   const done: string[] = [];
-  await discord(`/applications/${env.appId}/guilds/${env.guildId}/commands`, { method: "PUT", body: JSON.stringify(COMMANDS) });
+  const gid = await guildId();
+  await discord(`/applications/${env.appId}/guilds/${gid}/commands`, { method: "PUT", body: JSON.stringify(COMMANDS) });
   done.push(`registered ${COMMANDS.length} commands`);
   const roles = await guildRoles();
   for (const r of Object.values(REGIONS)) {
     if (roleByName(roles, r.role)) continue;
-    await discord(`/guilds/${env.guildId}/roles`, { method: "POST", body: JSON.stringify({ name: r.role, mentionable: true, permissions: "0" }) });
+    await discord(`/guilds/${gid}/roles`, { method: "POST", body: JSON.stringify({ name: r.role, mentionable: true, permissions: "0" }) });
     done.push(`created role "${r.role}"`);
   }
-  const channels = await discord<{ name: string; type: number }[]>(`/guilds/${env.guildId}/channels`);
+  const channels = await discord<{ name: string; type: number }[]>(`/guilds/${gid}/channels`);
   if (!channels.some((c) => c.type === 0 && c.name === CHECKIN_CHANNEL)) done.push(`note: create a #${CHECKIN_CHANNEL} text channel for reminders`);
   if (!env.kvUrl) done.push("note: connect an Upstash/KV store in Vercel to turn on streaks");
   return NextResponse.json({ ok: true, done });
