@@ -181,7 +181,7 @@ export async function POST(req: Request) {
         return reply([
           "**🐦 EARLY Daily Companion**",
           "`/checkin`: daily check-in",
-          "`/region`: daily reminder in #montra-private-alpha: Asia (00:00 UTC), Europe (08:00), USA (16:00) or off",
+          "`/region`: daily reminder in #elysium-private-alpha: Asia (00:00 UTC), Europe (08:00), USA (16:00) or off",
           "`/montra`: free Montra airdrop Copilot",
           "`/missions`: personalized missions (EARLY holders: Hatchling and up)",
           "",

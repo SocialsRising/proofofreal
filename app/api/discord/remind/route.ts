@@ -1,4 +1,4 @@
-// Daily regional reminder in #montra-private-alpha, mentioning only the people who opted into that region's role.
+// Daily regional reminder in #elysium-private-alpha, mentioning only the people who opted into that region's role.
 // Called by Vercel Cron (vercel.json) at 00/08/16 UTC; Vercel sends Authorization: Bearer CRON_SECRET by itself.
 import { NextResponse } from "next/server";
 import { CHECKIN_CHANNEL, REGIONS, REMINDERS, SITE_MONTRA, authorized, discord, env, findCheckinChannel, guildId, guildRoles, kv, roleByName, today, type Region } from "../_discord";
