@@ -166,18 +166,17 @@ function Copilot() {
           </div>
         </div>
       )}
-      <section className="mc-hero">
-        <div className="mc-hero-copy">
-          <div className="eyebrow live"><i />Free · EARLY Montra Copilot</div>
-          <h1>Max your<br /><span className="dim">MONTRA airdrop.</span></h1>
-          <p className="lead">Paste a wallet. See all 5 parts of the 25% airdrop, and exactly what to do next.</p>
+      <section className="mc-banner">
+        <img src="/montra/montra-hero.webp" alt="EARLY AI Copilot: Montra Airdrop Optimizer is live" width={1600} height={900} fetchPriority="high" />
+        <div className="mc-banner-bar">
+          <h1 className="mc-sr">Montra Airdrop Copilot</h1>
+          <p><b>Free.</b> Paste a wallet: see all 5 parts of the 25% MONTRA airdrop and what to do next.</p>
           <form className="mc-check" onSubmit={(e) => { e.preventDefault(); check(input); }}>
             <input className="inp mono" value={input} onChange={(e) => setInput(e.target.value)} placeholder="0x… wallet address" aria-label="Wallet address" />
             <button className="btn primary" type="submit" disabled={!isAddress(input.trim())}>Check</button>
             {address && <button className="btn" type="button" onClick={() => check(address)}>Use my wallet</button>}
           </form>
         </div>
-        <div className="mc-hero-art" aria-hidden><img src="/montra/montra-1.webp" alt="" width={1100} height={814} /></div>
       </section>
 
       {wallet && (
@@ -229,13 +228,16 @@ function Copilot() {
         </section>
       )}
 
-      <section className="blk">
+      <section className="blk mc-buildwrap">
+        <img className="mc-build-art" src="/montra/montra-1.webp" alt="" aria-hidden width={1100} height={814} loading="lazy" />
+        <div>
         <div className="sh"><div className="eyebrow">Build with EARLY</div><h2>Turn experiments into $MONTRA airdrop</h2></div>
         <div className="mc-build">
           <Link href="/incubator/elysium/launch"><span>📈</span><b>Launch stock meme token</b><small>+100 pts a launch, levels pay more</small></Link>
           <Link href="/incubator/genesis"><span>🎨</span><b>Genesis NFTs</b><small>Mint with a community</small></Link>
           <Link href="/incubator/anvil"><span>⚒️</span><b>JPEG Anvil</b><small>Swap NFT ⇄ token</small></Link>
           <a href={LINKS.montraMonsters} target="_blank" rel="noopener noreferrer"><span>👾</span><b>Montra Monsters</b><small>The EARLY collection on OpenSea ↗</small></a>
+        </div>
         </div>
       </section>
 

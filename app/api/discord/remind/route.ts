@@ -26,7 +26,7 @@ export async function GET(req: Request) {
     "🔍 Explore ecosystem opportunities",
     "🎨 Create something useful for the community",
     "🤝 Connect with other builders",
-    `Type \`/checkin\` to keep your streak, and \`/montra\` for your free Copilot: ${SITE_MONTRA}`,
+    `Type \`/checkin\` to check in, and \`/montra\` for your free Copilot: ${SITE_MONTRA}`,
     "-# Check-ins don't earn official Montra airdrop points. Turn reminders off with /region.",
   ].join("\n");
   await discord(`/channels/${channel.id}/messages`, { method: "POST", body: JSON.stringify({ content, allowed_mentions: { roles: [role.id] } }) });

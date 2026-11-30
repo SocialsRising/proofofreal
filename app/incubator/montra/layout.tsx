@@ -5,8 +5,8 @@ const DESC = "Free: see where any wallet stands in all five parts of the 25% MON
 export const metadata: Metadata = {
   title: TITLE,
   description: DESC,
-  openGraph: { title: TITLE, description: DESC, url: "/incubator/montra", images: [{ url: "/incubator/og.png", width: 1200, height: 630, alt: "EARLY" }] },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/incubator/og.png"] },
+  openGraph: { title: TITLE, description: DESC, url: "/incubator/montra", images: [{ url: "/montra/og.jpg", width: 1200, height: 630, alt: "EARLY AI Copilot: Montra Airdrop Optimizer is live" }] },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: ["/montra/og.jpg"] },
 };
 
 export default function MontraLayout({ children }: { children: React.ReactNode }) {

@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const COMMANDS = [
-  { name: "checkin", description: "Daily check-in: keep your streak going" },
+  { name: "checkin", description: "Daily check-in" },
   {
     name: "region", description: "Daily check-in reminders for your region (or turn them off)",
     options: [{ type: 3, name: "region", description: "When to remind you", required: true, choices: [
@@ -30,7 +30,6 @@ const COMMANDS = [
     ],
   },
   { name: "alerts", description: "Turn pings for new Elysium gems on or off" },
-  { name: "top", description: "Check-in streak leaderboard" },
   { name: "help", description: "What the EARLY bot does" },
   {
     name: "missions", description: "Personalized missions (EARLY holders: Hatchling and up)",
@@ -58,7 +57,6 @@ async function setup() {
   }
   for (const want of ["Elysium Gem", "Elysium Creator"]) if (!roles.some((r) => r.name.toLowerCase().startsWith(want.toLowerCase()))) done.push(`note: create the "${want}" role`);
   const channels = await discord<{ name: string; type: number }[]>(`/guilds/${gid}/channels`);
-  if (!channels.some((c) => c.type === 0 && c.name === CHECKIN_CHANNEL)) done.push(`note: create a #${CHECKIN_CHANNEL} text channel for reminders`);
-  if (!env.kvUrl) done.push("note: connect an Upstash/KV store in Vercel to turn on streaks");
+  if (!channels.some((c) => c.type === 0 && c.name === CHECKIN_CHANNEL)) done.push(`note: the bot can't see #${CHECKIN_CHANNEL}: give EARLY AI View Channel, Send Messages and Read Message History there`);
   return NextResponse.json({ ok: true, done });
 }
