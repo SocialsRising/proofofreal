@@ -521,3 +521,48 @@
   .stock-swap small{display:block;font-size:.74rem;color:var(--fg-3);margin-top:2px}
   .stock-swap span:last-child{color:var(--brand);font-weight:700}
 }
+
+/* ---------- Montra airdrop copilot ---------- */
+.mm.inc{
+  .mc-hero{display:grid;gap:14px;justify-items:start;padding:54px 0 20px}
+  .mc-hero h1{font-size:clamp(2.3rem,5.4vw,3.8rem);line-height:1.03;letter-spacing:-.04em}
+  .mc-hero h1 .dim{color:var(--fg-3)}
+  .mc-hero .lead{font-size:1.08rem;color:var(--fg-2);max-width:56ch}
+  .mc-check{display:flex;gap:8px;flex-wrap:wrap;width:100%;max-width:720px;margin-top:6px}
+  .mc-check .inp{flex:1 1 320px}
+  .mc-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:16px}
+  @media(min-width:760px){.mc-sum{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .mc-sum>div{background:var(--card);padding:16px 18px;display:grid;gap:2px}
+  .mc-sum b{font-family:var(--font-display);font-weight:600;font-size:1.5rem;letter-spacing:-.02em}
+  .mc-sum span{font-size:.78rem;color:var(--fg-3)}
+  .mc-parts{display:grid;gap:12px}
+  @media(min-width:900px){.mc-parts{grid-template-columns:repeat(2,minmax(0,1fr))}.mc-part:first-child{grid-column:1 / -1}}
+  .mc-part{display:grid;gap:10px;align-content:start;padding:18px 20px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+  .mc-part.earning{border-color:rgba(111,221,163,.4);background:radial-gradient(360px 160px at 100% 0%,rgba(111,221,163,.1),transparent 70%),var(--card)}
+  .mc-part-head{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+  .mc-num{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent-soft);border:1px solid rgba(140,165,255,.3);color:var(--accent);font-weight:700;font-size:.85rem}
+  .mc-part-head b{display:block;font-weight:600;font-size:1.05rem}
+  .mc-part-head small{color:var(--fg-3);font-size:.8rem}
+  .mc-chip{font-size:.66rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:999px;border:1px solid var(--line-hi);color:var(--fg-2)}
+  .mc-chip.earning{background:var(--up);border-color:var(--up);color:#06140c}
+  .mc-stat{font-size:1.05rem}
+  .mc-stat small{display:block;color:var(--fg-3);font-size:.8rem;margin-top:2px}
+  .mc-part ul{margin:0;padding-left:18px;display:grid;gap:6px;color:var(--fg-2);font-size:.88rem}
+  .mc-part a,.mc-missions a,.mc-build a{color:var(--accent)}
+  .mc-ten{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+  .mc-ten a{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;border:1px solid var(--line-hi);background:var(--bg-2);color:var(--fg);font-size:.8rem;font-weight:600}
+  .mc-ten img{width:20px;height:20px;border-radius:50%;object-fit:cover}
+  .mc-missions{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+  .mc-missions li{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;font-size:.92rem}
+  .mc-missions li button{width:24px;height:24px;border-radius:7px;border:1px solid var(--line-hi);background:var(--bg-2);color:#06140c;font-weight:800;font-size:.8rem}
+  .mc-missions li.done button{background:var(--up);border-color:var(--up)}
+  .mc-missions li.done span{color:var(--fg-3);text-decoration:line-through}
+  .mc-discord{display:grid;gap:10px;align-content:start;border-color:rgba(140,165,255,.35);background:radial-gradient(360px 180px at 100% 0%,rgba(88,101,242,.2),transparent 70%),var(--card)}
+  .mc-discord .btn{justify-self:start}
+  .mc-build{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+  .mc-build a{display:grid;gap:4px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--fg);transition:border-color .15s,transform .15s}
+  .mc-build a:hover{border-color:rgba(140,165,255,.45);transform:translateY(-2px)}
+  .mc-build span{font-size:1.4rem}
+  .mc-build b{font-weight:600}
+  .mc-build small{color:var(--fg-3)}
+}
