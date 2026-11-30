@@ -70,12 +70,12 @@ function parts(d: Data): Part[] {
       extra: t ? <div className="mc-ten">{t.rows.slice(0, 10).map((x) => <a key={x.token} href={`https://montramarkets.xyz/token/${x.token}`} target="_blank" rel="noopener noreferrer">{x.image ? <img src={x.image} alt="" /> : null}${x.symbol}</a>)}</div> : null,
     },
     {
-      key: "lps", title: "Liquidity", counts: "LP in MONTRA's pool (and pools past ~$500K market cap).",
+      key: "lps", title: "Liquidity", counts: "Add liquidity to MONTRA's pool and Montra token pools.",
       on: l ? n(l.points) > 0 || n(l.inRangeUsd) > 0 : null,
       stat: l == null ? "Couldn't load, try again" : <><b>{fmt(l.points)}</b> pts{lpWallets ? <small>only {lpWallets} wallets LP today: low competition</small> : null}</>,
       acts: [
         { label: "Add LP: MONTRA/KNTQ", href: UNI_MONTRA_KNTQ, note: "Counts for LP points every day" },
-        { label: "Add LP: EARLY/HYPE", href: UNI_EARLY_HYPE, note: "Earns once $EARLY passes ~$500K market cap" },
+        { label: "Add LP: EARLY/HYPE", href: UNI_EARLY_HYPE },
       ],
     },
     {
@@ -233,7 +233,7 @@ function Copilot() {
           <Link href="/incubator/elysium/launch"><span>📈</span><b>Launch stock meme token</b><small>+100 pts a launch, levels pay more</small></Link>
           <Link href="/incubator/genesis"><span>🎨</span><b>Genesis NFTs</b><small>Mint with a community</small></Link>
           <Link href="/incubator/anvil"><span>⚒️</span><b>JPEG Anvil</b><small>Swap NFT ⇄ token</small></Link>
-          <a href={LINKS.montraMonsters} target="_blank" rel="noopener noreferrer"><span>👾</span><b>Montra Monsters</b><small>The EARLY collection on OpenSea ↗</small></a>
+          <a href={EARLY_TRADE} target="_blank" rel="noopener noreferrer"><span>🐦</span><b>Buy higher $EARLY tiers</b><small>1M / 5M / 10M / 20M / 30M: more premium Discord perks ↗</small></a>
         </div>
         </div>
       </section>
