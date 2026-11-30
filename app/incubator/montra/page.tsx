@@ -167,10 +167,11 @@ function Copilot() {
         <img src="/montra/montra-hero.webp" alt="EARLY AI Copilot: Montra Airdrop Optimizer is live" width={1600} height={900} fetchPriority="high" />
         <div className="mc-banner-bar">
           <h1 className="mc-sr">Montra Airdrop Copilot</h1>
-          <p><b>Free.</b> Paste a wallet: see all 5 parts of the 25% MONTRA airdrop and what to do next.</p>
+          <p>Paste a wallet: see all 5 parts of the 25% MONTRA airdrop and what to do next.</p>
+          <div className="mc-trust"><span>✓ Free</span><span>✓ Read-only, never asks to sign</span><span>✓ Montra&apos;s own data</span></div>
           <form className="mc-check" onSubmit={(e) => { e.preventDefault(); check(input); }}>
             <input className="inp mono" value={input} onChange={(e) => setInput(e.target.value)} placeholder="0x… wallet address" aria-label="Wallet address" />
-            <button className="btn primary" type="submit" disabled={!isAddress(input.trim())}>Check</button>
+            <button className="btn primary" type="submit" disabled={!isAddress(input.trim())}>Check my airdrop</button>
             {address && <button className="btn" type="button" onClick={() => check(address)}>Use my wallet</button>}
           </form>
         </div>
