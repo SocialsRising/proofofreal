@@ -25,6 +25,14 @@ export const REGIONS = {
 } as const;
 export type Region = keyof typeof REGIONS;
 
+/** Roles the server team gives (and takes back) by hand: who may post gems and creator boosts. */
+export const GEM_POSTER_ROLES = ["elysium gem", "elysium gems"];
+export const CREATOR_ROLES = ["elysium creator", "elysium creators"];
+/** Opt-in role the bot manages: pinged for every /gem post. */
+export const GEM_ALERTS_ROLE = "Gem alerts";
+/** Seconds between posts per member. */
+export const POST_COOLDOWN = 6 * 3600;
+
 /** Vulcan-managed EARLY holder roles, lowest first. Any of them unlocks holder commands. */
 export const HOLDER_ROLES = ["hatchling", "scout", "builder", "commander", "olympian"];
 

@@ -1,7 +1,7 @@
 // One-time (and re-runnable) setup: registers the slash commands in the EARLY server and creates the three region
 // roles if missing (new roles sit below the bot's, so it can assign them). Authorization: Bearer CRON_SECRET.
 import { NextResponse } from "next/server";
-import { CHECKIN_CHANNEL, REGIONS, authorized, discord, env, guildId, guildRoles, roleByName } from "../_discord";
+import { CHECKIN_CHANNEL, GEM_ALERTS_ROLE, REGIONS, authorized, discord, env, guildId, guildRoles, roleByName } from "../_discord";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +15,22 @@ const COMMANDS = [
     ] }],
   },
   { name: "montra", description: "Open the free EARLY Montra airdrop Copilot" },
+  {
+    name: "gem", description: "Share a high-conviction Elysium gem (Elysium Gem role)",
+    options: [
+      { type: 3, name: "token", description: "Token contract address (best) or $TICKER", required: true, max_length: 64 },
+      { type: 3, name: "thesis", description: "1–2 sentences: what it is and why now", required: true, min_length: 40, max_length: 300 },
+    ],
+  },
+  {
+    name: "boost", description: "Ask fellow creators to boost your post (Elysium Creator role)",
+    options: [
+      { type: 3, name: "link", description: "Link to your post (X, YouTube, …) tagging EARLY + Montra", required: true, max_length: 300 },
+      { type: 3, name: "note", description: "1–2 sentences: what it covers and why it's worth boosting", required: true, min_length: 40, max_length: 300 },
+    ],
+  },
+  { name: "alerts", description: "Turn pings for new Elysium gems on or off" },
+  { name: "top", description: "Check-in streak leaderboard" },
   { name: "help", description: "What the EARLY bot does" },
   {
     name: "missions", description: "Personalized missions (EARLY holders: Hatchling and up)",
@@ -35,11 +51,12 @@ async function setup() {
   await discord(`/applications/${env.appId}/guilds/${gid}/commands`, { method: "PUT", body: JSON.stringify(COMMANDS) });
   done.push(`registered ${COMMANDS.length} commands`);
   const roles = await guildRoles();
-  for (const r of Object.values(REGIONS)) {
-    if (roleByName(roles, r.role)) continue;
-    await discord(`/guilds/${gid}/roles`, { method: "POST", body: JSON.stringify({ name: r.role, mentionable: true, permissions: "0" }) });
-    done.push(`created role "${r.role}"`);
+  for (const name of [...Object.values(REGIONS).map((r) => r.role), GEM_ALERTS_ROLE]) {
+    if (roleByName(roles, name)) continue;
+    await discord(`/guilds/${gid}/roles`, { method: "POST", body: JSON.stringify({ name, mentionable: true, permissions: "0" }) });
+    done.push(`created role "${name}"`);
   }
+  for (const want of ["Elysium Gem", "Elysium Creator"]) if (!roles.some((r) => r.name.toLowerCase().startsWith(want.toLowerCase()))) done.push(`note: create the "${want}" role`);
   const channels = await discord<{ name: string; type: number }[]>(`/guilds/${gid}/channels`);
   if (!channels.some((c) => c.type === 0 && c.name === CHECKIN_CHANNEL)) done.push(`note: create a #${CHECKIN_CHANNEL} text channel for reminders`);
   if (!env.kvUrl) done.push("note: connect an Upstash/KV store in Vercel to turn on streaks");
