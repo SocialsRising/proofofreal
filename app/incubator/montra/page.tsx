@@ -231,7 +231,7 @@ function Copilot() {
         <div>
         <div className="sh"><div className="eyebrow">Build with EARLY</div><h2>Turn experiments into $MONTRA airdrop</h2></div>
         <div className="mc-build">
-          <Link href="/incubator/elysium/launch"><span>📈</span><b>Launch stock meme token</b><small>+100 pts a launch, levels pay more</small></Link>
+          <Link href="/incubator/elysium/launch"><span>🚀</span><b>Launch MONTRA Paired AI</b><small>+100 pts a launch, and your token rides with $MONTRA</small></Link>
           <Link href="/incubator/genesis"><span>🎨</span><b>Genesis NFTs</b><small>Mint with a community</small></Link>
           <Link href="/incubator/anvil"><span>⚒️</span><b>JPEG Anvil</b><small>Swap NFT ⇄ token</small></Link>
           <a href={EARLY_TRADE} target="_blank" rel="noopener noreferrer"><span>🐦</span><b>Buy higher $EARLY tiers</b><small>1M / 5M / 10M / 20M / 30M: more premium Discord perks ↗</small></a>

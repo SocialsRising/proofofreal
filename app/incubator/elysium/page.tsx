@@ -100,8 +100,8 @@ export default function IncubatorHome() {
             <li><Check />Whole supply in the pool from day one</li>
           </ul>
           <div className="ctas">
-            <Link className="btn primary lg" href="/incubator/elysium/launch">Launch a token</Link>
-            <Link className="btn lg" href="/incubator/elysium/launch?template=meme">Launch a meme coin</Link>
+            <Link className="btn primary lg" href="/incubator/elysium/launch">Launch MONTRA Paired AI</Link>
+            <Link className="btn lg" href="/incubator/elysium/launch?template=stock">Launch a stock meme</Link>
           </div>
           <div className="hero-bonus">
             <Link className="bonus" href="/incubator/anvil"><span className="bonus-dot" aria-hidden /><span><b>New: JPEG Anvil</b> Swap between your token and your NFT collection at one fixed rate.</span><span className="bonus-go" aria-hidden>→</span></Link>
@@ -128,7 +128,7 @@ export default function IncubatorHome() {
       <section className="blk" id="how">
         <div className="sh"><div className="eyebrow">How it works</div><h2>Three steps</h2></div>
         <ol className="steps">
-          <li><span className="n">01</span><h3>Launch</h3><p>Pick utility or meme, a name, image and fee, then confirm one transaction on Montra. The whole supply goes straight into the pool.</p></li>
+          <li><span className="n">01</span><h3>Launch</h3><p>Pick MONTRA Paired AI, stock meme or utility, then a name, image and fee, and confirm one transaction on Montra. The whole supply goes straight into the pool.</p></li>
           <li><span className="n">02</span><h3>We get to work</h3><p>The team and {PARENT} creators help you build your community and push your launch.</p></li>
           <li><span className="n">03</span><h3>Fees flow back</h3><p>Every trade funds daily buybacks that reward your community and grow your Builder Fund.</p></li>
         </ol>

@@ -3,15 +3,15 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { useToast } from "../../../../launchpad/_components/Toast";
-import { BUYBACKS, LINKS, MEME, PARENT, SITE, explorerAddr, explorerTx, launchpad, splitText, type Launchpad } from "../../../_lib/config";
+import { BUYBACKS, LINKS, MEME, PAIRED, PARENT, SITE, explorerAddr, explorerTx, launchpad, splitText, type Launchpad } from "../../../_lib/config";
 import { HelpLine } from "../../../_components/Bits";
-import { hasIncubatorSplit, isAddr, isIncubated, isMemeLaunch, montra, pct, pctOf, recipientLabel, safeLink, safeUrl, short, units, usd, type Holders, type TokenDetail } from "../../../_lib/montra";
+import { hasIncubatorSplit, isAddr, isIncubated, isMemeLaunch, isPairedLaunch, isPairedTerms, montra, pct, pctOf, recipientLabel, safeLink, safeUrl, short, units, usd, type Holders, type TokenDetail } from "../../../_lib/montra";
 
 /** Everything the page shows about a project, whichever launchpad it's on. */
 type View = {
   lp: Launchpad; address: string; name: string; symbol: string; imageUrl: string | null; description: string;
   links: { website?: string | null; twitter?: string | null; telegram?: string | null; discord?: string | null };
-  inc: boolean; std: boolean; meme: number | null; feePct: number; tradeUrl: string; feeRoute: string;
+  inc: boolean; std: boolean; meme: number | null; paired: boolean; feePct: number; tradeUrl: string; feeRoute: string;
   stats: { mcapUsd: number | null; volUsd: number | null; change: number | null; holders: number; top10: number | null; fees: string; feesLabel: string };
   splitRows: { label: string; href?: string; pct: string }[]; splitNote: string;
   verify: { label: string; href: string; text: string }[];
@@ -19,29 +19,35 @@ type View = {
 
 function fromMontra(d: TokenDetail, h: Holders | null, treasuryPct: number): View {
   const meme = isMemeLaunch(d, treasuryPct) ? treasuryPct : null;
-  const lp = launchpad("montra"), inc = isIncubated(d) || meme != null, std = hasIncubatorSplit(d);
+  const paired = isPairedLaunch(d, treasuryPct);
+  const lp = launchpad("montra"), inc = isIncubated(d) || meme != null || paired, std = hasIncubatorSplit(d);
   const q = d.quote?.symbol ?? "HYPE", dec = d.quote?.decimals ?? 18;
   const label = (r: string) => recipientLabel(r, d.address, d.creator);
   const feePct = d.totalFeePips / 10000;
-  const route = std ? splitText() : d.splitter ? d.splitter.recipients.map((r, i) => `${d.splitter!.shares[i] / 100}% ${label(r)}`).join(" · ") : d.recipientKind === "holders" ? "100% to holders" : `100% to ${d.recipient ? label(d.recipient) : "the creator"}`;
+  const keep = PAIRED.fees.find((t) => t.pct === feePct)?.keep;
+  const creatorWallet = paired ? d.splitter!.recipients.find((r) => r.toLowerCase() !== PAIRED.treasury) : undefined;
+  const route = paired ? `1% of every trade to EARLY's 60% wallet for the launch push · ${keep} to the creator's payout wallet` : std ? splitText() : d.splitter ? d.splitter.recipients.map((r, i) => `${d.splitter!.shares[i] / 100}% ${label(r)}`).join(" · ") : d.recipientKind === "holders" ? "100% to holders" : `100% to ${d.recipient ? label(d.recipient) : "the creator"}`;
   return {
     lp, address: d.address, name: d.name, symbol: d.symbol, imageUrl: safeUrl(d.imageUrl), description: d.description ?? d.metadata?.description ?? "",
     links: { website: d.metadata?.website, twitter: d.metadata?.twitter, telegram: d.metadata?.telegram, discord: d.metadata?.discord },
-    inc, std, meme, feePct, tradeUrl: lp.tokenUrl(d.address),
+    inc, std, meme, paired, feePct, tradeUrl: lp.tokenUrl(d.address),
     feeRoute: `After Montra's cut, it's split on-chain: ${route}.`,
     stats: {
       mcapUsd: d.marketCapUsd, volUsd: d.volume24hUsd, change: d.change24hPct, holders: d.holders, top10: h?.top10Pct ?? null,
       fees: `${units(inc && meme == null ? d.stats?.creatorFees : d.rewards?.received ?? d.rewardsReceived, dec).toFixed(3)} ${q}`,
-      feesLabel: meme != null ? "Paid to holders" : inc ? (std ? "Fees to buybacks" : "Creator fees earned") : "Paid to holders",
+      feesLabel: meme != null ? "Paid to holders" : inc ? (std ? "Fees to buybacks" : paired ? "Fees earned (creator + EARLY)" : "Creator fees earned") : "Paid to holders",
     },
-    splitRows: d.splitter
+    splitRows: paired
+      ? [{ label: "Creator payout wallet", href: explorerAddr(creatorWallet!), pct: `${keep} of trades` }, { label: "EARLY 60% wallet (launch push)", href: explorerAddr(PAIRED.treasury), pct: "1% of trades" }]
+      : d.splitter
       ? d.splitter.recipients.map((r, i) => ({ label: label(r), href: explorerAddr(r), pct: `${d.splitter!.shares[i] / 100}%` }))
       : [{ label: d.recipient ? label(d.recipient) : d.recipientKind, href: d.recipient ? explorerAddr(d.recipient) : undefined, pct: "100%" }],
-    splitNote: `Of the creator side of a ${feePct}% trade fee. ${units(d.stats?.creatorFees, dec).toFixed(3)} ${q} earned so far.`,
+    splitNote: `${paired ? `Of every trade, from a ${feePct}% fee after Montra's cut.` : `Of the creator side of a ${feePct}% trade fee.`} ${units(d.stats?.creatorFees, dec).toFixed(3)} ${q} earned so far.`,
     verify: [
       { label: "Token", href: explorerAddr(d.address), text: `${short(d.address)} ↗` },
       ...(d.splitter ? [{ label: "Fee splitter", href: explorerAddr(d.splitter.address), text: `${short(d.splitter.address)} ↗` }] : []),
       { label: "Creator", href: explorerAddr(d.creator), text: `${short(d.creator)} ↗` },
+      ...(paired ? [{ label: `EARLY 60% wallet holds ${treasuryPct.toFixed(2)}%`, href: explorerAddr(PAIRED.treasury), text: `${short(PAIRED.treasury)} ↗` }] : []),
       ...(meme != null ? [{ label: `EARLY treasury holds ${meme.toFixed(2)}%`, href: explorerAddr(MEME.treasury), text: `${short(MEME.treasury)} ↗` }] : []),
       ...(d.launchTx ? [{ label: "Launch tx", href: explorerTx(d.launchTx), text: `${short(d.launchTx)} ↗` }] : []),
       { label: "Montra page", href: lp.tokenUrl(d.address), text: "Open ↗" },
@@ -153,7 +159,7 @@ function Support() {
 async function loadView(token: string): Promise<View | null> {
   const d = await montra.token(token).catch(() => null);
   if (!d) return null;
-  const [h, pos] = await Promise.all([montra.holders(token, 10).catch(() => null), d.recipientKind === "holders" ? montra.position(token, MEME.treasury).catch(() => null) : null]);
+  const [h, pos] = await Promise.all([montra.holders(token, 10).catch(() => null), d.recipientKind === "holders" || isPairedTerms(d) ? montra.position(token, MEME.treasury).catch(() => null) : null]);
   return fromMontra(d, h, pctOf(pos?.balance, d.supply));
 }
 
@@ -194,7 +200,7 @@ function Project() {
           {v.imageUrl ? <img className="ptoken" src={v.imageUrl} alt="" /> : null}
           <div style={{ flex: 1, minWidth: 220 }}>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-              <span className={`tag ${v.inc ? "mint" : "soft"}`}>{v.meme != null ? "EARLY meme launch" : v.inc ? "Incubated by EARLY" : "Not incubated"}</span>
+              <span className={`tag ${v.inc ? "mint" : "soft"}`}>{v.meme != null ? "EARLY meme launch" : v.paired ? "MONTRA Paired AI · EARLY" : v.inc ? "Incubated by EARLY" : "Not incubated"}</span>
               <span className="tag soft">{v.lp.name} · {v.lp.chain}</span>
             </div>
             <h1 style={{ fontSize: "clamp(2rem,5vw,3rem)", marginTop: 8 }}>{v.name} <span className="muted" style={{ fontSize: ".55em" }}>${v.symbol}</span></h1>

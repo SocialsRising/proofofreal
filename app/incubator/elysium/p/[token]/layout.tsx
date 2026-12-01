@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { MEME, SITE } from "../../../_lib/config";
-import { MONTRA_API, hasIncubatorSplit, isAddr, isIncubated, isMemeLaunch, pctOf, type TokenDetail } from "../../../_lib/montra";
+import { MONTRA_API, hasIncubatorSplit, isAddr, isIncubated, isMemeLaunch, isPairedLaunch, isPairedTerms, pctOf, type TokenDetail } from "../../../_lib/montra";
 
 // Link previews for project pages. Only incubated projects get their name in the title; any other token gets a
 // generic, non-indexed page so our domain can't be used to dress up someone else's token.
@@ -17,8 +17,9 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
     const m = await fetch(`${MONTRA_API}/api/tokens/${a}`, { next: { revalidate: 300 } });
     if (m.ok) {
       const d = (await m.json()) as TokenDetail;
-      if (d.recipientKind === "holders") {
+      if (d.recipientKind === "holders" || isPairedTerms(d)) {
         const pos = await fetch(`${MONTRA_API}/api/tokens/${a}/position/${MEME.treasury}`, { next: { revalidate: 300 } }).then((r) => r.json() as Promise<{ balance?: string }>).catch(() => null);
+        if (isPairedLaunch(d, pctOf(pos?.balance, d.supply))) return named(d.name, d.symbol, `${d.name} ($${d.symbol}), paired with $MONTRA and launched through EARLY on Montra · Elysium.`);
         if (isMemeLaunch(d, pctOf(pos?.balance, d.supply))) return named(d.name, d.symbol, `${d.name} ($${d.symbol}), a meme coin launched with EARLY on Montra · Elysium. 100% of trading fees go to holders.`);
       }
       if (!isIncubated(d)) return generic;

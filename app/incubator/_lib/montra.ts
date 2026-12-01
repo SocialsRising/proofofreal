@@ -1,7 +1,7 @@
 /* Montra adapter: read-only public API (no key, CORS-open for GETs) + the factory's one-transaction launch.
    Docs: https://montramarkets.xyz/docs/build · API: https://montramarkets.xyz/docs/api */
 import { stringToHex, toHex } from "viem";
-import { HIDDEN_TOKENS, LEGACY_TOKENS, LEGACY_WALLETS, MEME, MONTRA_BUILDER_CODE, SLOTS, STOCKS, launchpad, type LaunchpadKey } from "./config";
+import { HIDDEN_TOKENS, LEGACY_TOKENS, LEGACY_WALLETS, MEME, MONTRA_BUILDER_CODE, PAIRED, SLOTS, STOCKS, launchpad, type LaunchpadKey } from "./config";
 
 export const MONTRA_API = "https://api.montramarkets.xyz";
 export const MONTRA_FACTORY = "0x38d3ef3a06d18fa3286fb5deafe611be725fcd15" as const;
@@ -59,8 +59,14 @@ export async function loadDirectory(): Promise<DirToken[]> {
     pages = Math.max(1, Number(r.pages) || 1);
   }
   const candidates = [...addrs].filter((a) => isAddr(a) && !HIDDEN_TOKENS.includes(a as `0x${string}`));
-  const details = await inBatches(candidates, 6, (a) => get<TokenDetail>(`/api/tokens/${a}`).catch(() => null));
-  return details.filter((d): d is TokenDetail => !!d && isIncubated(d)).map((d) => ({
+  const details = await inBatches(candidates, 6, async (a) => {
+    const d = await get<TokenDetail>(`/api/tokens/${a}`).catch(() => null);
+    if (!d || isIncubated(d)) return d;
+    if (!isPairedTerms(d)) return null;
+    const pos = await montra.position(a, PAIRED.treasury).catch(() => null);
+    return isPairedLaunch(d, pctOf(pos?.balance, d.supply)) ? d : null;
+  });
+  return details.filter((d): d is TokenDetail => !!d).map((d) => ({
     launchpad: "montra" as const, address: d.address, name: d.name, symbol: d.symbol, imageUrl: safeUrl(d.imageUrl), marketCapUsd: d.marketCapUsd,
     volume24hUsd: d.volume24hUsd, change24hPct: d.change24hPct, holders: d.holders, launchedAt: d.launchedAt, trend: d.trend,
   }));
@@ -99,6 +105,34 @@ export const isIncubated = (d: Pick<TokenDetail, "address" | "splitter" | "quote
   const nativeQuote = d.quote?.native === true || d.quote?.address?.toLowerCase() === ZERO;
   return hasIncubatorSplit(d) && nativeQuote && launchpad("montra").fees.some((pct) => pct * 10000 === d.totalFeePips) && d.pool?.feeLocked !== false;
 };
+/** MONTRA Paired AI terms: paired with $MONTRA, one of its fee tiers, fee locked, and a two-way split where EARLY's
+    60% wallet gets exactly the template's share and the other recipient is the creator's chosen wallet. Anyone can call
+    the factory with these terms, so terms alone don't make a token ours: see isPairedLaunch. */
+export const isPairedTerms = (d: Pick<TokenDetail, "address" | "splitter" | "quote" | "totalFeePips" | "pool">) => {
+  const s = d.splitter, want = PAIRED.treasuryBps[d.totalFeePips];
+  if (HIDDEN_TOKENS.includes(d.address.toLowerCase() as `0x${string}`) || !s || !want || s.recipients.length !== 2) return false;
+  if (d.quote?.address?.toLowerCase() !== PAIRED.quote || d.pool?.feeLocked === false) return false;
+  if (!PAIRED.fees.some((f) => f.pct * 10000 === d.totalFeePips)) return false;
+  const i = s.recipients.findIndex((r) => r.toLowerCase() === PAIRED.treasury);
+  return i >= 0 && s.shares[i] === want && s.shares[1 - i] === 10000 - want && s.recipients[1 - i].toLowerCase() !== PAIRED.treasury;
+};
+/** A MONTRA Paired AI launch through EARLY: the template's terms, and EARLY's 60% wallet holds at least the minimum
+    allocation of supply (read live), which only the launch flow asks for. */
+export const isPairedLaunch = (d: Pick<TokenDetail, "address" | "splitter" | "quote" | "totalFeePips" | "pool">, treasuryPct: number) =>
+  isPairedTerms(d) && treasuryPct >= PAIRED.minAllocPct;
+/** The creator side's split for a MONTRA-paired launch, from the factory's own on-chain fee row: EARLY gets
+    PAIRED.treasuryPips of every trade (rounded down) while Montra's LP fee is off, the creator's wallet the rest.
+    Refuses if Montra's cut has changed. */
+export function pairedSplit(cfg: { totalFeePips: number; protocolFeePips: number }, creator: `0x${string}`) {
+  const side = cfg.totalFeePips - cfg.protocolFeePips;
+  if (side <= PAIRED.treasuryPips) throw new Error("Montra's fee cut leaves too little for this fee tier. Pick another.");
+  const bps = Math.floor((PAIRED.treasuryPips * 10000) / side);
+  if (bps !== PAIRED.treasuryBps[cfg.totalFeePips]) throw new Error("Montra changed its fee cut for MONTRA pairs, so we stopped before anything was signed. Message @Tradesgiving.");
+  const c = creator.toLowerCase();
+  if (!isAddr(c) || c === ZERO || c === PAIRED.treasury || BigInt(c) < BigInt(0x10000) || c === MONTRA_FACTORY || c === PAIRED.quote)
+    throw new Error("That payout wallet can't receive fees. Use a normal wallet you control.");
+  return { feeRecipients: [PAIRED.treasury, c as `0x${string}`], feeShares: [bps, 10000 - bps] };
+}
 /** A meme launch as the meme feed serves it, with the share of supply EARLY's treasury holds. */
 export type MemeToken = Pick<TokenCard, "address" | "name" | "symbol" | "imageUrl" | "marketCapUsd" | "change24hPct" | "holders" | "launchedAt"> & { allocPct: number };
 /** Percent of a token's supply that a balance is (both in the smallest unit). */

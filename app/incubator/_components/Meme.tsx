@@ -1,5 +1,5 @@
 "use client";
-/* Meme template pieces for the launch page: the after-launch steps and the feed of meme launches. */
+/* Launch page pieces: the after-launch steps (send EARLY an allocation, DM for the push) and the feed of stock memes. */
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { erc20Abi, formatUnits } from "viem";
@@ -17,8 +17,10 @@ function Copy({ text, label = "Copy" }: { text: string; label?: string }) {
   return <button type="button" className="btn sm ghost" onClick={() => navigator.clipboard.writeText(text).then(() => toast("Copied")).catch(() => {})}>{label}</button>;
 }
 
-/** After a meme launch: send EARLY's allocation, then DM @Tradesgiving. Works right after launch or on any later visit. */
-export function MemeNextSteps({ token, firstBuyOut }: { token: `0x${string}`; firstBuyOut?: bigint }) {
+/** After a launch: send EARLY's allocation, then DM @Tradesgiving. Works right after launch or on any later visit.
+    `min`/`choices`/`start` are the template's allocation options; `template` names it in the DM. */
+export function MemeNextSteps({ token, firstBuyOut, min = MEME.minAllocPct, choices = MEME.allocChoices, start, template = "stock meme" }:
+  { token: `0x${string}`; firstBuyOut?: bigint; min?: number; choices?: number[]; start?: number; template?: string }) {
   const toast = useToast();
   const { address, chainId, isConnected } = useAccount();
   const { switchChainAsync } = useSwitchChain();
@@ -37,12 +39,12 @@ export function MemeNextSteps({ token, firstBuyOut }: { token: `0x${string}`; fi
   const myBal = address ? myBalRaw : undefined;
   const share = (x?: bigint) => (x != null && supply ? Number((x * BigInt(1_000_000)) / supply) / 10_000 : null);
   const treasuryPct = share(treasuryBal), myPct = share(myBal);
-  const [alloc, setAlloc] = useState<number>(MEME.minAllocPct);
+  const [alloc, setAlloc] = useState<number>(start ?? min);
   const [busy, setBusy] = useState(false);
   const [tx, setTx] = useState<`0x${string}` | null>(null);
   const [err, setErr] = useState("");
   const amount = supply ? (supply * BigInt(alloc * 100)) / BigInt(10_000) : null;
-  const sent = treasuryPct != null && treasuryPct >= MEME.minAllocPct;
+  const sent = treasuryPct != null && treasuryPct >= min;
   const symbol = sym ? `$${sym}` : "your token";
 
   async function send() {
@@ -62,7 +64,7 @@ export function MemeNextSteps({ token, firstBuyOut }: { token: `0x${string}`; fi
   }
 
   const sentPct = treasuryPct != null && treasuryPct > 0 ? fmtPct(treasuryPct) : `${alloc}`;
-  const dm = `gm @Tradesgiving 👋 Just launched ${symbol} with the EARLY meme template.\nCA: ${token}\nSent ${sentPct}% of supply to the EARLY treasury${tx ? `: ${explorerTx(tx)}` : ""}\nReady for the 24h push 🚀`;
+  const dm = `gm @Tradesgiving 👋 Just launched ${symbol} with the EARLY ${template} template.\nCA: ${token}\nSent ${sentPct}% of supply to the EARLY treasury${tx ? `: ${explorerTx(tx)}` : ""}\nReady for the 24h push 🚀`;
 
   return (
     <div className="card pad memenext">
@@ -72,10 +74,10 @@ export function MemeNextSteps({ token, firstBuyOut }: { token: `0x${string}`; fi
         <li className={sent ? "done" : "on"}>
           <i>{sent ? "✓" : "1"}</i>
           <div>
-            <b>Send EARLY {MEME.minAllocPct}%+ of the supply</b>
+            <b>Send EARLY {min}%+ of the supply</b>
             <p>Bigger allocation, bigger creators, more posts, plus bonus <Link href={LINKS.earlyBirds} style={{ textDecoration: "underline" }}>Early Birds NFT</Link> rewards. Goes to <a className="mono" href={explorerAddr(MEME.treasury)} target="_blank" rel="noreferrer">{short(MEME.treasury)} ↗</a></p>
             <div className="chips" role="group" aria-label="Share of supply to send">
-              {MEME.allocChoices.map((p) => <button key={p} type="button" aria-pressed={alloc === p} className={`chip ${alloc === p ? "on" : ""}`} onClick={() => setAlloc(p)}>{p}%</button>)}
+              {choices.map((p) => <button key={p} type="button" aria-pressed={alloc === p} className={`chip ${alloc === p ? "on" : ""}`} onClick={() => setAlloc(p)}>{p}%</button>)}
             </div>
             {(myPct != null || (treasuryPct ?? 0) > 0) && <p className="muted" style={{ fontSize: ".82rem", marginTop: 8 }}>{myPct != null && <>You hold {fmtPct(myPct)}%. </>}{(treasuryPct ?? 0) > 0 && <>EARLY holds {fmtPct(treasuryPct!)}%.</>}</p>}
             {!isConnected ? <div style={{ marginTop: 10 }}><WalletButton /></div>
@@ -111,7 +113,7 @@ export function MemeNextSteps({ token, firstBuyOut }: { token: `0x${string}`; fi
   );
 }
 
-/** Meme launches through EARLY, read from the treasury's holdings (so each one has sent its allocation). */
+/** Stock meme launches through EARLY, read from the treasury's holdings (so each one has sent its allocation). */
 export function MemeFeed() {
   const [list, setList] = useState<MemeToken[] | null>(null);
   useEffect(() => { fetch("/api/incubator/memes").then((r) => r.json()).then((d: { tokens?: MemeToken[] }) => setList(d.tokens ?? [])).catch(() => setList([])); }, []);

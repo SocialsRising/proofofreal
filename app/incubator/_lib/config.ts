@@ -151,9 +151,49 @@ export const STOCKS: { address: `0x${string}`; symbol: string; name: string; tic
 /** Dev buy presets for stock memes, in dollars of the pair token. */
 export const STOCK_BUY_USD = [50, 150, 300];
 
-/* ----------------------------------------------------------------------------------- Meme coin launch template */
-/** The meme template: every creator-side fee goes to the token's holders, fixed forever. The creator makes a dev buy,
-    sends EARLY's treasury (the 60% Community Initiatives wallet) 2%+ of supply, then DMs @Tradesgiving for a 24-hour push. */
+/* ----------------------------------------------------------------------------------- MONTRA Paired AI template */
+/** Tokens paired with $MONTRA (a quote asset on Montra's factory). Of every trade, EARLY's 60% wallet gets 1% and the
+    creator's own wallet gets the rest of the creator side, split on-chain and fixed forever at launch. */
+export const MONTRA_TOKEN = "0x063f7cc5339f92a5fd7baf3d22233044fda1f327" as `0x${string}`;
+export const PAIRED = {
+  quote: MONTRA_TOKEN,
+  treasury: SLOTS[0].wallet,
+  /** EARLY's cut, in pips of trade volume (10,000 = 1%). */
+  treasuryPips: 10000,
+  /** `keep` is what the creator gets per trade after Montra's 0.4% and EARLY's 1% (Montra has no 4% tier). Montra adds
+      no LP fee until a token passes its LP line (~$500K market cap); past it, LPs earn a share and both sides scale down. */
+  fees: [
+    { pct: 2, name: "Lean", keep: "0.6%", desc: "Lowest fee for traders." },
+    { pct: 3, name: "Balanced", keep: "1.6%", desc: "Right for most launches.", recommended: true },
+    { pct: 5, name: "Builder", keep: "3.6%", desc: "The most for your wallet." },
+  ],
+  defaultFee: 3,
+  /** EARLY's share of the creator side per fee tier, in bps, as launched today. A launch stops if Montra's on-chain
+      cut no longer produces exactly these, and the directory only lists tokens with exactly these. */
+  treasuryBps: { 20000: 6250, 30000: 3846, 50000: 2173 } as Record<number, number>,
+  /** Dev buy presets in dollars of MONTRA. */
+  buyUsd: [50, 150, 300],
+  /** After launch: send EARLY's 60% wallet some supply for a bigger push. */
+  minAllocPct: 1,
+  allocChoices: [1, 2, 3, 5],
+  defaultAlloc: 3,
+  pushTiers: [
+    { pct: 1, text: "EARLY + Socials Rising posts and a raid." },
+    { pct: 3, text: "A creator wave across the network." },
+    { pct: 5, text: "Our biggest creators and priority spotlights." },
+  ],
+  why: [
+    { icon: "🚀", title: "Ride Elysium's #1 runner", text: "Your token is priced in $MONTRA, so when MONTRA runs, your token's dollar price runs with it." },
+    { icon: "🧲", title: "Every buy pulls in MONTRA", text: "Buyers pay in MONTRA, so your pool and your community grow with the MONTRA ecosystem." },
+    { icon: "💸", title: "You keep the fees", text: "1% of every trade funds EARLY's push for your launch. The rest goes to your wallet, on-chain." },
+    { icon: "🪂", title: "Airdrop points", text: "Launching earns +100 Montra Season 2 points, and every trade earns your traders points too." },
+  ],
+};
+
+/* ----------------------------------------------------------------------------------- After-launch push (stock memes) */
+/** Stock memes: every creator-side fee goes to the token's holders, fixed forever. The creator makes a dev buy, sends
+    EARLY's treasury (the 60% Community Initiatives wallet) 2%+ of supply, then DMs @Tradesgiving for a 24-hour push.
+    The standalone meme template was retired on 1 Dec 2026; these settings now serve the stock meme template. */
 export const MEME = {
   fees: [
     { pct: 1, name: "Degen", desc: "Holders get up to 0.6% of every trade." },
@@ -166,19 +206,12 @@ export const MEME = {
   treasury: SLOTS[0].wallet,
   minAllocPct: 2,
   allocChoices: [2, 3, 5, 10],
-  firstBuyPresets: ["1", "3", "5"],
-  defaultFirstBuy: "3",
-  /** The 24h push by how much of the supply the creator sends. Effort, never results. */
   /** Bonus for deployers who send the minimum allocation or more. */
   birdsBonus: "Deployers who send 2%+ also get bonus Early Birds NFT rewards.",
+  /** The 24h push by how much of the supply the creator sends. Effort, never results. */
   pushTiers: [
     { pct: 2, text: "EARLY + Socials Rising accounts, raids and a creator wave." },
     { pct: 5, text: "Bigger creators and more posts." },
     { pct: 10, text: "Our biggest creators, the most posts, priority spotlights." },
-  ],
-  /** Trending themes, shown big on the meme template. */
-  ideas: [
-    { theme: "GTA 6", emoji: "🌴", hook: "Heists, wanted stars, Vice City sunsets." },
-    { theme: "Anthropic IPO", emoji: "🔔", hook: "Ringing the bell, AI-pilled traders, agents doing the work." },
   ],
 };
