@@ -11,8 +11,9 @@ import { useAccount, useBalance, usePublicClient, useReadContract, useSwitchChai
 import { WalletButton } from "../../../launchpad/_components/Wallet";
 import { useToast } from "../../../launchpad/_components/Toast";
 import Link from "next/link";
-import { BUYBACKS, DEFAULT_FEE_PCT, ELYSIUM, FEE_TIERS, LINKS, MEME, PAIRED, STOCKS, STOCK_BUY_USD, MONTRA_BUILDER_CODE, PERKS, SLOTS, explorerAddr, launchpad } from "../../_lib/config";
+import { BUYBACKS, DEFAULT_DEV_BUY_PCT, DEFAULT_FEE_PCT, DEV_BUY_PCTS, ELYSIUM, FEE_TIERS, LINKS, MEME, PAIRED, STOCKS, MONTRA_BUILDER_CODE, PERKS, SLOTS, explorerAddr, launchpad } from "../../_lib/config";
 import { Bonus, HelpLine } from "../../_components/Bits";
+import { EarlyCta } from "../../_components/EarlyCta";
 import { MemeFeed, MemeNextSteps, fmtPct } from "../../_components/Meme";
 import { LAUNCH_ABI, MONTRA_FACTORY, SNIPE_WINDOWS, ZERO, incubatorSplit, isAddr, montra, pairedSplit, pct, safeLink, safeUrl, short, usd, type TokenDetail } from "../../_lib/montra";
 import { launchedToken, prepareMontraLaunch } from "../../_lib/montraLaunch";
@@ -100,10 +101,10 @@ function Launch() {
   const pairSym = isStock ? stock.symbol : isPaired ? "MONTRA" : "HYPE";
   const estPct = (h: number) => (opening && h > 0 ? (100 * h * (1 - feePct / 100)) / (opening + h * (1 - feePct / 100)) : null);
   const pairBal = useReadContract({ address: pairAddr, abi: erc20Abi, functionName: "balanceOf", args: [address ?? ZERO], chainId: ELYSIUM.chainId, query: { enabled: erc20Pair && !!address } }).data;
-  const usdPreset = (u: number) => (pairUsd ? String(Math.ceil(u / pairUsd)) : "");
-  const buyUsd = isPaired ? PAIRED.buyUsd : STOCK_BUY_USD;
-  // A dev buy is recommended on paired and stock launches: start at the middle preset, re-priced when the pair changes.
-  useEffect(() => { if (erc20Pair && pairUsd) setF((s) => ({ ...s, firstBuy: String(Math.ceil(buyUsd[1] / pairUsd)) })); }, [erc20Pair, pairAddr, pairUsd]);
+  // Pair-token amount that buys about p% of supply at the opening price, after the fee (the inverse of estPct).
+  const amtFor = (p: number) => (opening ? String(Math.ceil((p * opening) / ((100 - p) * (1 - feePct / 100)))) : "");
+  // A dev buy is recommended on paired and stock launches: start at the default share, re-priced when the pair or fee changes.
+  useEffect(() => { if (erc20Pair && opening) setF((s) => ({ ...s, firstBuy: amtFor(DEFAULT_DEV_BUY_PCT) })); }, [erc20Pair, pairAddr, opening, feePct]); // eslint-disable-line
   const est = firstBuy > BigInt(0) ? estPct(Number(formatEther(firstBuy))) : null;
   const payoutRaw = payout.trim() || address || "", payoutAddr = payoutRaw.toLowerCase();
   const payoutOk = isAddress(payoutRaw) && BigInt(payoutAddr) >= BigInt(0x10000) && payoutAddr !== PAIRED.treasury && payoutAddr !== MONTRA_FACTORY && payoutAddr !== PAIRED.quote;
@@ -276,7 +277,7 @@ function Launch() {
                   <span className="hint">Bots pay up to 99% during this window. Your dev buy is exempt.</span>
                 </div>
                 {erc20Pair ? <div className="field"><label htmlFor="f-buy">Dev buy ({pairSym}) · recommended</label>
-                  <div className="chips" role="group" aria-label="Dev buy" style={{ marginBottom: 8 }}>{buyUsd.map((u) => { const amt = usdPreset(u); const pc = amt ? estPct(Number(amt)) : null; return <button key={u} type="button" disabled={!amt} aria-pressed={!!amt && f.firstBuy === amt} className={`chip ${amt && f.firstBuy === amt ? "on" : ""}`} onClick={() => setF((s) => ({ ...s, firstBuy: amt }))}>${u}{pc != null ? ` · ~${fmtPct(pc)}%` : ""}</button>; })}</div>
+                  <div className="chips" role="group" aria-label="Dev buy" style={{ marginBottom: 8 }}>{DEV_BUY_PCTS.map((p) => { const amt = amtFor(p); const cost = amt && pairUsd ? Number(amt) * pairUsd : null; return <button key={p} type="button" disabled={!amt} aria-pressed={!!amt && f.firstBuy === amt} className={`chip ${amt && f.firstBuy === amt ? "on" : ""}`} onClick={() => setF((s) => ({ ...s, firstBuy: amt }))}>{p}% of supply{cost != null ? ` · ~$${Math.round(cost).toLocaleString()}` : ""}</button>; })}</div>
                   <input id="f-buy" className="inp mono" value={f.firstBuy} onChange={set("firstBuy")} inputMode="decimal" placeholder={`Custom amount of ${pairSym}`} />
                   <span className="hint">Same transaction, before anyone else{isStock ? `, and you earn ${stock.ticker} on your bag too` : ""}.{est != null ? ` About ${fmtPct(est)}% of supply.` : ""}{pairBal != null ? ` You hold ${fmtBal(pairBal)} ${pairSym}.` : ""} <a {...swapLink(pairAddr, isPaired ? "MONTRA" : `${stock.company} 3x`)} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline" }}>Swap HYPE for it ↗</a></span>
                 </div> : <div className="field"><label htmlFor="f-buy">Dev buy (HYPE)</label>
@@ -365,7 +366,7 @@ function Launch() {
         <div className="askgrid">
           <a className="askcard" href={LINKS.telegram} target="_blank" rel="noopener noreferrer">
             <span className="ask-ico" aria-hidden>💬</span>
-            <div><b>Join the Telegram, free</b><p>Talk through your idea with other builders and traders, and hear what they actually want to see launched.</p></div>
+            <div><b>Join the EARLY AI Telegram, free</b><p>Talk through your idea with other builders and traders, and hear what they actually want to see launched.</p></div>
             <span className="btn sm">Open Telegram ↗</span>
           </a>
           <a className="askcard whale" href={LINKS.discord} target="_blank" rel="noopener noreferrer">
@@ -374,8 +375,8 @@ function Launch() {
             <span className="btn sm primary">Join the Discord ↗</span>
           </a>
         </div>
-        <p className="muted" style={{ fontSize: ".82rem", marginTop: 10 }}>Need $EARLY for a tier? <a href={LINKS.earlyToken} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline" }}>Get it on Montra ↗</a></p>
       </section>
+      <EarlyCta />
     </>
   );
 }

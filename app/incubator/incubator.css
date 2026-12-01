@@ -680,3 +680,21 @@
 @property --spin{syntax:"<angle>";inherits:false;initial-value:0deg}
 @keyframes goldSpin{to{--spin:360deg}}
 @keyframes goldPulse{50%{box-shadow:0 0 46px -4px rgba(245,197,66,.75)}}
+
+/* ---------- $EARLY holders banner (launch page + home) ---------- */
+.mm.inc{
+  .earlycta{position:relative;overflow:hidden;display:grid;gap:18px;align-items:center;padding:26px;border-radius:22px;border:1px solid rgba(140,165,255,.45);background:radial-gradient(520px 260px at 100% 0%,rgba(74,108,247,.32),transparent 70%),radial-gradient(360px 200px at 0% 100%,rgba(140,165,255,.14),transparent 70%),#0B0C11;box-shadow:0 40px 90px -50px rgba(74,108,247,.9)}
+  @media(min-width:760px){.earlycta{grid-template-columns:160px 1fr;padding:32px 36px}}
+  .earlycta>img{width:120px;height:auto;filter:drop-shadow(0 0 30px rgba(140,165,255,.55))}
+  @media(min-width:760px){.earlycta>img{width:160px}}
+  .earlycta-txt{display:grid;gap:12px;justify-items:start}
+  .earlycta h2{font-size:clamp(1.6rem,3.6vw,2.4rem);line-height:1.08;letter-spacing:-.03em}
+  .earlycta p{color:var(--fg-2);max-width:62ch}
+  .earlycta-tiers{display:flex;flex-wrap:wrap;gap:6px}
+  .earlycta-tiers span{padding:5px 12px;border-radius:999px;border:1px solid rgba(140,165,255,.45);background:var(--accent-soft);font-weight:700;font-size:.85rem;color:#DCE3FF}
+  .earlycta-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+  .btn.xl{padding:16px 28px;font-size:1.12rem;font-weight:700;border-radius:14px}
+  .earlycta .btn.primary.xl{box-shadow:0 14px 40px -12px rgba(140,165,255,.9)}
+  .earlycta-live{font-size:.85rem}
+  .earlycta-live b{color:var(--fg)}
+}

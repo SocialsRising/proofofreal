@@ -148,8 +148,9 @@ export const STOCKS: { address: `0x${string}`; symbol: string; name: string; tic
   { address: "0xc4be5f25dfaa81ed188db01fee37e2ed4163c8d5", symbol: "xyz:NVDA3L", name: "xyz:NVDA 3x Long", ticker: "NVDA 3x", company: "NVIDIA", mark: "N", color: "#76B900" },
   { address: "0xc03449cd7633b2fbe33c3b9ab49e7420f32b0b83", symbol: "xyz:ANT3L", name: "xyz:ANT 3x Long", ticker: "ANT 3x", company: "Anthropic", mark: "A", color: "#D97757" },
 ];
-/** Dev buy presets for stock memes, in dollars of the pair token. */
-export const STOCK_BUY_USD = [50, 150, 300];
+/** Dev buy presets for paired and stock launches, as a share of supply (the amount is worked out from the opening price). */
+export const DEV_BUY_PCTS = [3, 5, 10];
+export const DEFAULT_DEV_BUY_PCT = 5;
 
 /* ----------------------------------------------------------------------------------- MONTRA Paired AI template */
 /** Tokens paired with $MONTRA (a quote asset on Montra's factory). Of every trade, EARLY's 60% wallet gets 1% and the
@@ -171,8 +172,6 @@ export const PAIRED = {
   /** EARLY's share of the creator side per fee tier, in bps, as launched today. A launch stops if Montra's on-chain
       cut no longer produces exactly these, and the directory only lists tokens with exactly these. */
   treasuryBps: { 20000: 6250, 30000: 3846, 50000: 2173 } as Record<number, number>,
-  /** Dev buy presets in dollars of MONTRA. */
-  buyUsd: [50, 150, 300],
   /** After launch: send EARLY's 60% wallet some supply for a bigger push. */
   minAllocPct: 1,
   allocChoices: [1, 2, 3, 5],
