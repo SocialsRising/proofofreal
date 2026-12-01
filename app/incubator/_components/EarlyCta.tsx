@@ -18,6 +18,7 @@ export function EarlyCta() {
           <div className="eyebrow">For $EARLY holders</div>
           <h2>Hold $EARLY, get more airdrops from every partner launch</h2>
           <p>Tokens launched through the EARLY incubator reward $EARLY holders. Higher tiers unlock premium perks in our Discord, including direct access to our top whales.</p>
+          <p className="earlycta-buyback">🔁 <b>100% of EARLY&apos;s fee splits from incubated launches go to buying back $EARLY.</b></p>
           <div className="earlycta-tiers" aria-label="$EARLY tiers">{EARLY_TIERS.map((x) => <span key={x}>{x}</span>)}</div>
           <div className="earlycta-btns">
             <a className="btn primary xl" href={LINKS.earlyToken} target="_blank" rel="noopener noreferrer">Buy $EARLY on Montra ↗</a>

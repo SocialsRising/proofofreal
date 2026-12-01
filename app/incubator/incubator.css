@@ -698,3 +698,7 @@
   .earlycta-live{font-size:.85rem}
   .earlycta-live b{color:var(--fg)}
 }
+.mm.inc{
+  .earlycta .earlycta-buyback{padding:10px 14px;border-radius:12px;border:1px solid rgba(111,221,163,.35);background:rgba(111,221,163,.08);color:#9FE8C2;font-size:.95rem}
+  .earlycta .earlycta-buyback b{color:#C9F5DD;font-weight:600}
+}
