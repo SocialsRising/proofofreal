@@ -56,7 +56,7 @@
   .se-filters .chip.k-fomo.on{background:var(--fomo);border-color:var(--fomo)}
   .se-q{max-width:240px;padding:9px 12px;font-size:.88rem}
 
-  .se-tablewrap{border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:620px;background:var(--bg-2)}
+  .se-tablewrap{border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:min(82vh,1100px);background:var(--bg-2)}
   .se-table{width:100%;border-collapse:collapse;font-size:.9rem}
   .se-table th{position:sticky;top:0;z-index:1;background:var(--card-2);text-align:left;font-weight:600;font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-3);padding:10px 12px;border-bottom:1px solid var(--line)}
   .se-table td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
@@ -121,3 +121,14 @@
     .se-tok{flex-wrap:wrap}
   }
 }
+
+/* Full addresses, copied with one click (short form on small screens) */
+.mm.inc .se-addr{display:inline-flex;align-items:center;gap:6px;padding:3px 6px;margin:-3px -6px;border:0;border-radius:6px;background:transparent;color:var(--fg);font-size:.86rem;cursor:copy}
+.mm.inc .se-addr:hover{background:rgba(255,255,255,.06)}
+.mm.inc .se-addr i{font-style:normal;color:var(--fg-3);font-size:.8rem}
+.mm.inc .se-addr:hover i{color:var(--fg)}
+.mm.inc .se-addr .se-short{display:none}
+@media(max-width:1000px){.mm.inc .se-addr .se-full{display:none}.mm.inc .se-addr .se-short{display:inline}}
+.mm.inc .se-setup{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px;padding:14px 16px;border-radius:14px;border:1px dashed rgba(245,197,66,.5);background:rgba(245,197,66,.06)}
+.mm.inc .se-setup>div{display:grid;gap:3px;max-width:62ch}
+.mm.inc .se-setup span{color:var(--fg-2);font-size:.86rem}

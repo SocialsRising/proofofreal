@@ -20,3 +20,14 @@ node gen.mjs <repo>/app/incubator/_lib/anvilArtifacts.ts   # ABIs, init code, fa
 ```
 
 Changing the contract changes the factory address. Regenerate `anvilArtifacts.ts` and re-test before shipping.
+
+# EARLY Batch Send
+
+`EarlyBatchSend.sol` sends a token (`sendToken`, via `transferFrom` from the caller) or HYPE (`sendNative`) to up to
+~200 wallets per transaction. No owner, no fees, no storage; it never holds anything. Deployed once through the same
+CREATE2 deployer with salt `keccak256("early-batch-send-v1")` at `0x464b2db595e6def98966161ea42986d2ee1bcc7c`; the
+Social Engine page offers the one-time setup when it isn't there and checks the code by hash before using it.
+
+```
+node batch.mjs <repo>      # compile + 20 in-process EVM tests, then writes app/incubator/_lib/batchArtifacts.ts
+```

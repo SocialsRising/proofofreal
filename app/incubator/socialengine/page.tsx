@@ -1,14 +1,17 @@
 "use client";
 /* Social Engine: see who holds an Elysium token (with pump.fun and Fomo wallets tagged from chain), then reach them with a
    free batch sender. Holder data: Montra's public API. Wallet tags: each wallet's EIP-7702 delegate, read from chain.
-   Sends sign from the user's own wallet: no approvals, no contract of ours, no fees. */
+   Sends: through EARLY Batch Send (contracts/EarlyBatchSend.sol: no owner, no fees, holds nothing; 200 wallets per
+   transaction) once it's deployed, otherwise straight from the user's wallet. Never any fee. */
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { encodeFunctionData, erc20Abi, formatUnits, isAddress, type PublicClient } from "viem";
+import { concatHex, encodeFunctionData, erc20Abi, formatUnits, isAddress, keccak256, type PublicClient } from "viem";
 import { useAccount, useConfig, usePublicClient } from "wagmi";
 import { getCapabilities, sendCalls, sendTransaction, switchChain, waitForCallsStatus, waitForTransactionReceipt, writeContract } from "wagmi/actions";
 import { WalletButton } from "../../launchpad/_components/Wallet";
 import { useToast } from "../../launchpad/_components/Toast";
+import { CREATE2_DEPLOYER, CREATE2_DEPLOYER_CODE_HASH } from "../_lib/anvilArtifacts";
+import { BATCH_ABI, BATCH_INITCODE, BATCH_RUNTIME_HASH, BATCH_SALT, BATCH_SEND } from "../_lib/batchArtifacts";
 import { ELYSIUM, explorerAddr, explorerTx } from "../_lib/config";
 import { montra, short, type TokenDetail } from "../_lib/montra";
 import { KIND_LABEL, MAX_ROWS, loadHolders, loadKinds, parseList, type HolderList, type Kind, type SendRow } from "./engine";
@@ -16,6 +19,7 @@ import { KIND_LABEL, MAX_ROWS, loadHolders, loadKinds, parseList, type HolderLis
 const EARLY = "0x2a67aee95a8e28307d720685cf3e8b0ab10284a5";
 const CHAIN = ELYSIUM.chainId;
 const BUNDLE = 10; // transfers per wallet confirmation when the wallet can bundle calls (EIP-5792)
+const PER_TX = 200; // wallets per EARLY Batch Send transaction (~5.2M gas for 200 token transfers)
 
 const compact = (v: bigint, d: number) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 }).format(Number(formatUnits(v, d)));
 const full = (v: bigint, d: number) => Number(formatUnits(v, d)).toLocaleString(undefined, { maximumFractionDigits: 6 });
@@ -118,7 +122,7 @@ function Holders({ onSend }: { onSend: (addrs: string[], from: string) => void }
         <input className="inp mono" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Paste an Elysium token address (0x…)" aria-label="Token contract address" spellCheck={false} autoComplete="off" />
         <button className="btn primary" type="submit" disabled={loading}>{loading ? "Loading…" : "Show holders"}</button>
       </form>
-      {!token && <p className="muted se-hint">Try it with <button type="button" className="se-link" onClick={() => { setInput(EARLY); submit(undefined, EARLY); }}>$EARLY</button>. Shows the top 200 holders of any Montra token.</p>}
+      {!token && <p className="muted se-hint">Try it with <button type="button" className="se-link" onClick={() => { setInput(EARLY); submit(undefined, EARLY); }}>$EARLY</button>. Shows up to 200 holders of any Montra token, with full addresses you can copy in one click.</p>}
       {err && <div className="warn">{err}</div>}
 
       {token && (meta || list) && (
@@ -128,7 +132,7 @@ function Holders({ onSend }: { onSend: (addrs: string[], from: string) => void }
             <b>{meta?.name ?? short(token)}</b> {meta?.symbol && <span className="muted">${meta.symbol}</span>}
             <div className="se-tok-links">
               <a href={`https://montramarkets.xyz/token/${token}`} target="_blank" rel="noopener noreferrer">Montra ↗</a>
-              <a href={`https://opensea.io/token/elysium/${token}`} target="_blank" rel="noopener noreferrer">OpenSea ↗</a>
+              <a href={`https://opensea.io/token/elysium/${token}?holdersAll=true`} target="_blank" rel="noopener noreferrer">OpenSea holders ↗</a>
               <a href={explorerAddr(token)} target="_blank" rel="noopener noreferrer">Explorer ↗</a>
             </div>
           </div>
@@ -166,8 +170,7 @@ function Holders({ onSend }: { onSend: (addrs: string[], from: string) => void }
                     <td className="se-rank">{h.rank}</td>
                     <td>
                       <div className="se-who">
-                        <a className="mono" href={opensea(h.address)} target="_blank" rel="noopener noreferrer" title="Open profile on OpenSea">{short(h.address)}</a>
-                        <button type="button" className="se-copy" onClick={() => copy(h.address)} aria-label={`Copy ${h.address}`}>⧉</button>
+                        <button type="button" className="se-addr mono" onClick={() => copy(h.address)} title="Copy address"><span className="se-full">{h.address}</span><span className="se-short">{short(h.address)}</span><i aria-hidden>⧉</i></button>
                         {h.kind && h.kind !== "wallet" && <span className={`se-badge k-${h.kind}`}>{KIND_LABEL[h.kind]}</span>}
                         {h.isCreator && <span className="se-badge creator">Creator</span>}
                       </div>
@@ -175,7 +178,7 @@ function Holders({ onSend }: { onSend: (addrs: string[], from: string) => void }
                     <td className="r mono" title={`${full(h.balance, decimals)} ${sym}`}>{compact(h.balance, decimals)}</td>
                     <td className="r"><div className="se-pct"><span>{pctTxt(h.pct)}</span><i style={{ width: `${Math.max(2, (h.pct / maxPct) * 100)}%` }} /></div></td>
                     <td className="r hide-s">{price != null ? money(Number(formatUnits(h.balance, decimals)) * price) : "—"}</td>
-                    <td className="r hide-s se-links"><a href={opensea(h.address)} target="_blank" rel="noopener noreferrer">OpenSea ↗</a><a href={explorerAddr(h.address)} target="_blank" rel="noopener noreferrer">Explorer ↗</a></td>
+                    <td className="r hide-s se-links"><a href={opensea(h.address)} target="_blank" rel="noopener noreferrer">Profile ↗</a><a href={explorerAddr(h.address)} target="_blank" rel="noopener noreferrer">Explorer ↗</a></td>
                   </tr>
                 ))}
               </tbody>
@@ -219,6 +222,16 @@ function Sender({ preset }: { preset: { text: string; from: string; key: number 
   const [useBundle, setUseBundle] = useState(true);
   const stop = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  // EARLY Batch Send: "ready" only when the on-chain code matches contracts/EarlyBatchSend.sol exactly.
+  const [batch, setBatch] = useState<"ready" | "missing" | "unknown">("unknown");
+  const [deploying, setDeploying] = useState(false);
+  const checkBatch = useCallback(async () => {
+    if (!client) return;
+    // viem returns undefined for an address with no code; null here means the read itself failed.
+    const code = await client.getCode({ address: BATCH_SEND }).then((c) => c ?? "0x", () => null);
+    setBatch(code == null ? "unknown" : code === "0x" ? "missing" : keccak256(code) === BATCH_RUNTIME_HASH ? "ready" : "unknown");
+  }, [client]);
+  useEffect(() => { checkBatch(); }, [checkBatch]);
 
   useEffect(() => { if (preset) { setText(preset.text); setFrom(preset.from); setStatus({}); setErr(""); } }, [preset]);
 
@@ -263,8 +276,67 @@ function Sender({ preset }: { preset: { text: string; from: string; key: number 
   const nOk = parsed?.rows.filter((r) => status[r.line]?.s === "ok").length ?? 0;
   const nFail = parsed?.rows.filter((r) => status[r.line]?.s === "fail").length ?? 0;
   const nSent = parsed?.rows.filter((r) => ["sent", "ok"].includes(status[r.line]?.s ?? "")).length ?? 0;
-  const bundling = !!bundle && useBundle;
-  const confirms = bundling ? Math.ceil(todo.length / BUNDLE) : todo.length;
+  const viaBatch = batch === "ready";
+  const bundling = !viaBatch && !!bundle && useBundle;
+  const confirms = viaBatch ? Math.ceil(todo.length / PER_TX) + (asset?.kind === "token" && todo.length ? 1 : 0) : bundling ? Math.ceil(todo.length / BUNDLE) : todo.length;
+
+  /** One-time setup: deploys EARLY Batch Send through the standard CREATE2 deployer (address fixed by the code). */
+  async function setup() {
+    if (!client || !isConnected) return setErr("Connect your wallet first.");
+    setErr(""); setDeploying(true);
+    try {
+      const dep = await client.getCode({ address: CREATE2_DEPLOYER });
+      if (!dep || keccak256(dep) !== CREATE2_DEPLOYER_CODE_HASH) throw new Error("The standard deployer isn't on this network.");
+      if (chainId !== CHAIN) await switchChain(config, { chainId: CHAIN });
+      const hash = await sendTransaction(config, { chainId: CHAIN, to: CREATE2_DEPLOYER, data: concatHex([BATCH_SALT, BATCH_INITCODE]) });
+      await waitForTransactionReceipt(config, { chainId: CHAIN, hash, timeout: 300_000 });
+      await checkBatch();
+      toast("One-transaction sends are on");
+    } catch (e) { setErr(errMsg(e)); }
+    finally { setDeploying(false); }
+  }
+
+  /** Through EARLY Batch Send: one exact approval (tokens), then 200 wallets per transaction, each checked by a simulation first. */
+  async function sendViaBatch(rows: SendRow[]) {
+    const a = asset!;
+    if (a.kind === "token") {
+      const need = rows.reduce((x, r) => x + r.amount, BigInt(0));
+      const have = await client!.readContract({ address: a.address, abi: erc20Abi, functionName: "allowance", args: [me!, BATCH_SEND] });
+      if (have < need) {
+        setErr(`Step 1: approve exactly ${full(need, info!.decimals)} ${sym} for EARLY Batch Send in your wallet.`);
+        const h = await writeContract(config, { chainId: CHAIN, address: a.address, abi: erc20Abi, functionName: "approve", args: [BATCH_SEND, need] });
+        await waitForTransactionReceipt(config, { chainId: CHAIN, hash: h, timeout: 300_000 });
+        setErr("");
+      }
+    }
+    for (let i = 0; i < rows.length && !stop.current; i += PER_TX) {
+      const chunk = rows.slice(i, i + PER_TX);
+      const to = chunk.map((r) => r.to), amounts = chunk.map((r) => r.amount);
+      const value = chunk.reduce((x, r) => x + r.amount, BigInt(0));
+      mark(chunk, { s: "sending" });
+      try {
+        // Simulate first: a row that would fail is named before anything is signed.
+        let hash: `0x${string}`;
+        if (a.kind === "token") {
+          await client!.simulateContract({ account: me!, address: BATCH_SEND, abi: BATCH_ABI, functionName: "sendToken", args: [a.address, to, amounts] });
+          hash = await writeContract(config, { chainId: CHAIN, address: BATCH_SEND, abi: BATCH_ABI, functionName: "sendToken", args: [a.address, to, amounts] });
+        } else {
+          await client!.simulateContract({ account: me!, address: BATCH_SEND, abi: BATCH_ABI, functionName: "sendNative", args: [to, amounts], value });
+          hash = await writeContract(config, { chainId: CHAIN, address: BATCH_SEND, abi: BATCH_ABI, functionName: "sendNative", args: [to, amounts], value });
+        }
+        mark(chunk, { s: "sent", hash });
+        const rc = await waitForTransactionReceipt(config, { chainId: CHAIN, hash, timeout: 300_000 });
+        mark(chunk, rc.status === "success" ? { s: "ok", hash } : { s: "fail", hash, err: "Reverted on-chain" });
+        if (rc.status !== "success") { setErr("A batch reverted on-chain. Nothing in it was sent; check the list and resume."); break; }
+      } catch (e) {
+        const bad = /TransferFailed/.test(String((e as Error)?.message)) ? (e as { cause?: { data?: { args?: readonly bigint[] } } }).cause?.data?.args?.[0] : undefined;
+        mark(chunk, cancelled(e) ? { s: "queued" } : { s: "fail", err: errMsg(e) });
+        setErr(cancelled(e) ? "Paused: you cancelled in your wallet. Press Resume to continue."
+          : bad != null ? `Paused: the transfer to line ${chunk[Number(bad)]?.line} would fail, so nothing in this batch was sent.` : `Paused: ${errMsg(e)}`);
+        break;
+      }
+    }
+  }
 
   const mark = (rows: SendRow[], st: St) => setStatus((s) => { const n = { ...s }; for (const r of rows) n[r.line] = st; return n; });
   const callFor = (r: SendRow) => asset!.kind === "native"
@@ -279,7 +351,8 @@ function Sender({ preset }: { preset: { text: string; from: string; key: number 
     stop.current = false; setRunning(true);
     try {
       if (chainId !== CHAIN) await switchChain(config, { chainId: CHAIN });
-      if (bundling) {
+      if (viaBatch) await sendViaBatch(todo);
+      else if (bundling) {
         for (let i = 0; i < todo.length && !stop.current; i += BUNDLE) {
           const chunk = todo.slice(i, i + BUNDLE);
           mark(chunk, { s: "sending" });
@@ -372,7 +445,8 @@ function Sender({ preset }: { preset: { text: string; from: string; key: number 
               <ul>{parsed.bad.slice(0, 100).map((b) => <li key={b.line}><b>Line {b.line}:</b> {b.why} <code>{b.text}</code></li>)}</ul>
             </details>
           )}
-          {isConnected && bundle != null && (
+          {viaBatch && <p className="muted se-hint">⚡ One transaction per {PER_TX} wallets through EARLY Batch Send{asset?.kind === "token" ? ", after one approval for exactly the total" : ""}.</p>}
+          {!viaBatch && isConnected && bundle != null && (
             bundle
               ? <label className="se-opt"><input type="checkbox" checked={useBundle} onChange={(e) => setUseBundle(e.target.checked)} disabled={running} /> Bundle {BUNDLE} transfers per confirmation (your wallet supports it)</label>
               : <p className="muted se-hint">Your wallet confirms one transfer at a time{parsed.rows.length > 20 ? ": wallets that bundle calls (like MetaMask smart accounts or Coinbase Smart Wallet) need far fewer clicks" : ""}.</p>
@@ -404,7 +478,15 @@ function Sender({ preset }: { preset: { text: string; from: string; key: number 
           )}
         </div>
       )}
-      <p className="muted se-note">Free: no fees and no contract of ours. Every transfer goes straight from your wallet to theirs, with no approvals. Test with one or two wallets first, and keep this tab open until it finishes.</p>
+      {batch === "missing" && (
+        <div className="se-setup">
+          <div><b>⚡ Switch on one-transaction sends</b><span>A one-time setup for everyone: deploys EARLY Batch Send (no owner, no fees, holds nothing) so 200 wallets go out in one transaction. Costs one transaction of gas, once.</span></div>
+          <button type="button" className="btn" onClick={setup} disabled={deploying || !isConnected}>{deploying ? "Setting up…" : isConnected ? "Set it up" : "Connect a wallet"}</button>
+        </div>
+      )}
+      <p className="muted se-note">{viaBatch
+        ? <>Free: no fees. Tokens move straight from your wallet to each wallet through <a href={explorerAddr(BATCH_SEND)} target="_blank" rel="noopener noreferrer">EARLY Batch Send ↗</a>, which only pulls from whoever sends and never holds anything. Test with one or two wallets first.</>
+        : <>Free: no fees. Every transfer goes straight from your wallet to theirs, with no approvals. Test with one or two wallets first, and keep this tab open until it finishes.</>}</p>
     </div>
   );
 }
