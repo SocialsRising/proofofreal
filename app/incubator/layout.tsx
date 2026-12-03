@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 
 export default function IncubatorLayout({ children }: { children: React.ReactNode }) {
   const cols: [string, [string, string, boolean?][]][] = [
-    ["Incubator", [["Launch MONTRA Paired AI", "/incubator/elysium/launch", true], ["Launch a stock meme", "/incubator/elysium/launch?template=stock", true], ["Genesis NFT incubator", "/incubator/genesis", true], ["JPEG Anvil", "/incubator/anvil", true], ["Montra Airdrop", "/incubator/montra", true], ["Social Engine", "/incubator/socialengine", true]]],
+    ["Incubator", [["Launch MONTRA Paired AI", "/incubator/elysium/launch", true], ["Launch a stock meme", "/incubator/elysium/launch?template=stock", true], ["Montra Airdrop", "/incubator/montra", true], ["Social Engine", "/incubator/socialengine", true], ["Genesis NFT incubator", "/incubator/genesis", true], ["JPEG Anvil", "/incubator/anvil", true]]],
     ["EARLY", [["$EARLY", LINKS.earlyToken], ["Early Birds NFTs", LINKS.earlyBirds], ["Montra Monsters", LINKS.montraMonsters], ["Why we built EARLY", LINKS.article]]],
     ["Community", [["Telegram", LINKS.telegram], ["X · @socialsrising", LINKS.x], ["Discord", LINKS.discord], ["Help · @Tradesgiving", LINKS.helpTelegram]]],
   ];
