@@ -26,10 +26,10 @@ export async function GET(req: Request) {
     "🔍 Explore ecosystem opportunities",
     "🎨 Create something useful for the community",
     "🤝 Connect with other builders",
-    `Type \`/checkin\` to check in, and \`/montra\` for your free Copilot: ${SITE_MONTRA}`,
+    `Tap below or type \`/checkin\` to keep your 🔥 streak (\`/leaderboard\`), and \`/montra\` for your free Copilot: ${SITE_MONTRA}`,
     "-# Check-ins don't earn official Montra airdrop points. Turn reminders off with /region.",
   ].join("\n");
-  await discord(`/channels/${channel.id}/messages`, { method: "POST", body: JSON.stringify({ content, allowed_mentions: { roles: [role.id] } }) });
+  await discord(`/channels/${channel.id}/messages`, { method: "POST", body: JSON.stringify({ content, allowed_mentions: { roles: [role.id] }, components: [{ type: 1, components: [{ type: 2, style: 3, label: "✅ Check in", custom_id: "checkin:go" }] }] }) });
   return NextResponse.json({ sent: region });
 }
 

@@ -6,7 +6,7 @@ import { useAccount } from "wagmi";
 import { WalletButton } from "../../launchpad/_components/Wallet";
 import { ELYSIUM } from "../_lib/config";
 
-const NAV = [["/incubator/elysium", "Overview"], ["/incubator/montra", "Montra Airdrop"], ["/incubator/genesis", "Genesis NFTs"], ["/incubator/anvil", "JPEG Anvil"], ["/incubator/elysium/launch", "Launch"]] as const;
+const NAV = [["/incubator/elysium", "Overview"], ["/incubator/montra", "Montra Airdrop"], ["/incubator/genesis", "Genesis NFTs"], ["/incubator/anvil", "JPEG Anvil"], ["/incubator/socialengine", "Social Engine"], ["/incubator/elysium/launch", "Launch"]] as const;
 
 export function IncNav() {
   const path = usePathname();

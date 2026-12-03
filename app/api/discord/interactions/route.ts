@@ -1,14 +1,15 @@
-// Discord slash commands for the EARLY server: /checkin, /region, /montra, /missions (EARLY holders), /gem, /boost, /alerts, /help.
+// Discord slash commands for the EARLY server: /checkin, /leaderboard, /region, /montra, /missions (EARLY holders), /gem, /boost,
+// /alerts, /raid, /raids, /help, plus the "Join raids" and "Check in" buttons.
 // Discord calls this URL; every request is signature-checked before anything else runs.
 import { after, NextResponse } from "next/server";
-import { CHECKIN_CHANNEL, CREATOR_ROLES, GEM_ALERTS_ROLE, GEM_POSTER_ROLES, HOLDER_ROLES, POST_COOLDOWN, REGIONS, SITE_MONTRA, discord, env, guildId, guildRoles, kv, roleByName, today, verifyDiscord, yesterday, type Region } from "../_discord";
+import { CHECKIN_CHANNEL, CHECKIN_COOLDOWN, CREATOR_ROLES, GEM_ALERTS_ROLE, GEM_POSTER_ROLES, HOLDER_ROLES, POST_COOLDOWN, RAID_DIGEST, RAID_HOUR_UTC, RAID_PREFIX, RAID_ROLE, RAID_TOPICS, REGIONS, SITE_MONTRA, STREAK_GRACE, discord, env, findRaidChannel, guildId, guildRoles, kv, roleByName, verifyDiscord, xStatus, type Channel, type Region } from "../_discord";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Interaction = {
   type: number; token: string; guild_id?: string; channel_id?: string;
-  data?: { name: string; options?: { name: string; value: string }[] };
+  data?: { name: string; custom_id?: string; options?: { name: string; value: string }[] };
   member?: { user: { id: string; username: string }; roles: string[]; permissions?: string };
 };
 const EPHEMERAL = 64;
@@ -25,6 +26,13 @@ const hasRole = (roles: Role[], memberRoles: string[], names: string[]) => {
 /** 1–2 sentences of real substance: 40–300 characters, no more than 2 sentence endings. */
 const thesisOk = (t: string) => t.length >= 40 && t.length <= 300 && (t.match(/[.!?](\s|$)/g)?.length ?? 0) <= 2;
 const hours = (s: number) => `${Math.ceil(s / 3600)}h`;
+const hm = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.max(1, Math.ceil(s / 60))}m`);
+/** Fills in a deferred ("thinking…") reply. */
+const editOriginal = (token: string, data: Record<string, unknown>) =>
+  fetch(`https://discord.com/api/v10/webhooks/${env.appId}/${token}/messages/@original`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({ allowed_mentions: { parse: [] }, ...data }),
+  }).catch(() => null);
 
 const GEM_PREFIX = "💎 New Elysium gem from", BOOST_PREFIX = "📣 Boost request from";
 /** The bot's recent posts in this channel (needs View Channel + Read Message History). No storage needed. */
@@ -98,30 +106,114 @@ async function boost(i: Interaction, link: string, note: string) {
   } });
 }
 
-async function alertsToggle(userId: string, memberRoles: string[]) {
+/** Opt-in role on/off for the member (Gem alerts, Raiders). */
+async function roleToggle(userId: string, memberRoles: string[], name: string, onMsg: string, offMsg: string) {
   const [roles, gid] = await Promise.all([guildRoles(), guildId()]);
-  const r = roleByName(roles, GEM_ALERTS_ROLE);
-  if (!r) return reply("Gem alerts aren't set up yet. Ask a mod to run the bot setup.", { ephemeral: true });
+  const r = roleByName(roles, name);
+  if (!r) return reply(`The ${name} role isn't set up yet. Ask a mod to run the bot setup.`, { ephemeral: true });
   const on = memberRoles.includes(r.id);
   await discord(`/guilds/${gid}/members/${userId}/roles/${r.id}`, { method: on ? "DELETE" : "PUT" });
-  return reply(on ? "🔕 Gem alerts off." : "💎 Gem alerts on: you'll be pinged for every new Elysium gem.", { ephemeral: true });
+  return reply(on ? offMsg : onMsg, { ephemeral: true });
+}
+const alertsToggle = (u: string, m: string[]) => roleToggle(u, m, GEM_ALERTS_ROLE, "💎 Gem alerts on: you'll be pinged for every new Elysium gem.", "🔕 Gem alerts off.");
+const raidsToggle = (u: string, m: string[]) => roleToggle(u, m, RAID_ROLE,
+  `⚔️ You're a **Raider**: one ping a day (~${RAID_HOUR_UTC}:00 UTC) with the posts to like, repost and quote. Turn it off with /raids.`, "🔕 Raid pings off. Rejoin any time with /raids.");
+
+/** /raid: queue an X post for today's raid. Posts it in the raid channel; the daily digest pings Raiders once with the list. */
+async function raid(i: Interaction, link: string, note: string) {
+  const user = i.member!.user.id;
+  const url = xStatus(link);
+  if (!url) return editOriginal(i.token, { content: "Share the full link to an X post, e.g. https://x.com/you/status/123…" });
+  note = note.trim().replace(/\s+/g, " ").slice(0, 140);
+  const channels = await discord<Channel[]>(`/guilds/${await guildId()}/channels`);
+  const ch = findRaidChannel(channels);
+  if (!ch) return editOriginal(i.token, { content: "Raids aren't set up yet. Ask a mod to run the bot setup." });
+  const msgs = (await recent(ch.id)) ?? [];
+  const now = Date.now();
+  const lastDigest = Math.max(0, ...msgs.filter((m) => m.content.includes(RAID_DIGEST)).map((m) => Date.parse(m.timestamp)));
+  const queued = msgs.filter((m) => m.content.startsWith(RAID_PREFIX) && Date.parse(m.timestamp) > lastDigest);
+  if (queued.some((m) => m.content.includes(url))) return editOriginal(i.token, { content: "That post is already in today's raid. ⚔️" });
+  const mine = msgs.filter((m) => m.content.startsWith(`${RAID_PREFIX} <@${user}>`)).map((m) => Date.parse(m.timestamp)).filter((t) => now - t < 86_400_000);
+  if (mine.length && !isAdmin(i.member!.permissions)) return editOriginal(i.token, { content: `One raid post per member every 24 hours. Try again in ${hm((Math.max(...mine) + 86_400_000 - now) / 1000)}.` });
+  if (queued.length >= 15) return editOriginal(i.token, { content: "Today's raid is full (15 posts). Queue yours after the next raid goes out." });
+  await discord(`/channels/${ch.id}/messages`, { method: "POST", body: JSON.stringify({
+    content: `${RAID_PREFIX} <@${user}>\n${url}${note ? `\n> ${note}` : ""}`, allowed_mentions: { parse: [] },
+  }) });
+  return editOriginal(i.token, { content: `⚔️ Added to today's raid in <#${ch.id}>. Raiders get one ping a day (~${RAID_HOUR_UTC}:00 UTC) with every queued post. Join with /raids.` });
 }
 
 const CHEERS = ["The early bird gets the airdrop.", "Consistency compounds.", "Another brick in the build.", "Stacking days, not excuses.", "Keep showing up."];
 
-/** Plain check-in for now. Streaks (and a /top leaderboard) switch on automatically if a KV store is ever connected. */
-async function checkin(userId: string) {
-  if (!env.kvUrl) return reply(`✅ <@${userId}> checked in! ${CHEERS[Math.floor(Math.random() * CHEERS.length)]}\nMax your MONTRA airdrop: ${SITE_MONTRA}`);
+type Streak = { lastAt: number; streak: number; total: number; best: number };
+const readStreak = (raw: string | null): Streak => {
+  let s: { lastAt?: number; last?: string; streak?: number; total?: number; best?: number } = {};
+  try { s = raw ? JSON.parse(raw) : {}; } catch { /* start fresh */ }
+  return { lastAt: Number(s.lastAt ?? (s.last ? Date.parse(s.last) : 0)) || 0, streak: s.streak ?? 0, total: s.total ?? 0, best: s.best ?? 0 };
+};
+/** A streak is alive while the last check-in is under 48 hours old. */
+const alive = (s: Streak, now = Date.now()) => s.lastAt > 0 && now - s.lastAt < STREAK_GRACE * 1000;
+
+/**
+ * One check-in every 24 hours. With the KV store connected it keeps a streak (the next check-in within 48 hours keeps it
+ * going), totals and the leaderboard; without it, the 24-hour limit falls back to this channel's recent history.
+ */
+async function checkin(userId: string, channelId?: string) {
+  const now = Date.now();
+  if (!env.kvUrl) {
+    const msgs = await recent(channelId);
+    const last = Math.max(0, ...(msgs ?? []).filter((m) => m.content.includes(`<@${userId}> checked in!`)).map((m) => Date.parse(m.timestamp)));
+    const wait = last ? Math.ceil((last + CHECKIN_COOLDOWN * 1000 - now) / 1000) : 0;
+    if (wait > 0) return reply(`You already checked in. Next check-in in **${hm(wait)}**.`, { ephemeral: true });
+    return reply(`🐦 <@${userId}> checked in! ${CHEERS[Math.floor(Math.random() * CHEERS.length)]}\nMax your MONTRA airdrop: ${SITE_MONTRA}`);
+  }
   const key = `checkin:${userId}`;
-  const prev = await kv<string>("GET", key).catch(() => null);
-  const s = prev ? (JSON.parse(prev) as { last: string; streak: number; total: number; best: number }) : { last: "", streak: 0, total: 0, best: 0 };
-  if (s.last === today()) return reply(`You already checked in today, <@${userId}>. 🔥 ${s.streak}-day streak. See you tomorrow!`, { ephemeral: true });
-  s.streak = s.last === yesterday() ? s.streak + 1 : 1;
-  s.total += 1; s.best = Math.max(s.best, s.streak); s.last = today();
-  await kv("SET", key, JSON.stringify(s)).catch(() => null);
-  await kv("ZADD", "checkin:streaks", s.streak, userId).catch(() => null);
+  // A 5-second lock stops a double tap from counting twice.
+  if ((await kv("SET", `${key}:lock`, "1", "NX", "EX", 5)) === null) return reply("One moment…", { ephemeral: true });
+  const s = readStreak(await kv<string>("GET", key));
+  const wait = s.lastAt ? Math.ceil((s.lastAt + CHECKIN_COOLDOWN * 1000 - now) / 1000) : 0;
+  if (wait > 0) return reply(`You already checked in, <@${userId}>. 🔥 ${s.streak}-day streak. Next check-in in **${hm(wait)}** (check in within 48h to keep the streak).`, { ephemeral: true });
+  const broke = s.streak > 1 && !alive(s, now);
+  s.streak = alive(s, now) ? s.streak + 1 : 1;
+  s.total += 1; s.best = Math.max(s.best, s.streak); s.lastAt = now;
+  await Promise.all([
+    kv("SET", key, JSON.stringify(s)),
+    kv("ZADD", "checkin:streaks", s.streak, userId),
+    kv("ZADD", "checkin:total", s.total, userId),
+  ]);
   const flame = s.streak >= 30 ? "🏆" : s.streak >= 7 ? "🔥🔥" : "🔥";
-  return reply(`🐦 <@${userId}> checked in! ${flame} **${s.streak}-day streak** · ${s.total} total${s.streak === s.best && s.streak > 1 ? " · new best!" : ""}\n${CHEERS[s.total % CHEERS.length]}`);
+  const extra = s.streak === s.best && s.streak > 1 ? " · new best!" : broke ? " · fresh start" : "";
+  return reply(`🐦 <@${userId}> checked in! ${flame} **${s.streak}-day streak** · ${s.total} total${extra}\n${CHEERS[s.total % CHEERS.length]} Next check-in in 24h · \`/leaderboard\``);
+}
+
+/** Top live streaks and most check-ins, plus the member's own numbers. */
+async function leaderboard(userId: string) {
+  if (!env.kvUrl) return reply("The leaderboard switches on once the bot's streak storage is connected. Keep checking in with /checkin in the meantime!", { ephemeral: true });
+  const now = Date.now();
+  const pairs = (xs: string[] | null) => { const o: [string, number][] = []; for (let k = 0; xs && k + 1 < xs.length; k += 2) o.push([xs[k], Number(xs[k + 1])]); return o; };
+  const [streakTop, totalTop, mineRaw] = await Promise.all([
+    kv<string[]>("ZREVRANGE", "checkin:streaks", 0, 49, "WITHSCORES"),
+    kv<string[]>("ZREVRANGE", "checkin:total", 0, 9, "WITHSCORES"),
+    kv<string>("GET", `checkin:${userId}`),
+  ]);
+  const cands = pairs(streakTop);
+  const states = cands.length ? await kv<(string | null)[]>("MGET", ...cands.map(([id]) => `checkin:${id}`)) : [];
+  // The streak set keeps old scores, so only streaks still inside the 48-hour window count.
+  const live = cands.map(([id], k) => [id, readStreak(states?.[k] ?? null)] as const).filter(([, s]) => alive(s, now))
+    .sort((a, b) => b[1].streak - a[1].streak || b[1].total - a[1].total).slice(0, 10);
+  const medal = (k: number) => ["🥇", "🥈", "🥉"][k] ?? `${k + 1}.`;
+  const totals = pairs(totalTop);
+  const me = readStreak(mineRaw);
+  const lines = [
+    "**🔥 Longest live streaks**",
+    ...(live.length ? live.map(([id, s], k) => `${medal(k)} <@${id}> · ${s.streak} day${s.streak === 1 ? "" : "s"}`) : ["No live streaks yet. Start one with /checkin!"]),
+    "",
+    "**🐦 Most check-ins**",
+    ...(totals.length ? totals.map(([id, t], k) => `${medal(k)} <@${id}> · ${t}`) : ["—"]),
+    "",
+    me.total ? `**You:** ${alive(me, now) ? `🔥 ${me.streak}-day streak` : "no live streak"} · ${me.total} check-ins · best ${me.best}` : "You haven't checked in yet: /checkin",
+    "-# One check-in every 24h; check in again within 48h to keep your streak. Not official Montra airdrop points.",
+  ];
+  return reply(lines.join("\n"));
 }
 
 async function region(userId: string, choice: string) {
@@ -169,18 +261,33 @@ export async function POST(req: Request) {
   let i: Interaction;
   try { i = JSON.parse(body); } catch { return new NextResponse("Bad request", { status: 400 }); }
   if (i.type === 1) return NextResponse.json({ type: 1 }); // Discord's PING
-  if (i.type !== 2 || !i.data || !i.member) return reply("Use the commands inside the EARLY server.", { ephemeral: true });
+  if ((i.type !== 2 && i.type !== 3) || !i.data || !i.member) return reply("Use the commands inside the EARLY server.", { ephemeral: true });
   if (!i.guild_id || i.guild_id !== (await guildId().catch(() => ""))) return reply("This bot only works in the EARLY server.", { ephemeral: true });
+  if (i.type === 3) { // buttons on the bot's own posts
+    try {
+      if (i.data.custom_id === "raids:toggle") return await raidsToggle(i.member.user.id, i.member.roles);
+      if (i.data.custom_id === "checkin:go") return await checkin(i.member.user.id, i.channel_id);
+    } catch { return reply("Something went wrong on our side. Try again in a minute.", { ephemeral: true }); }
+    return reply("That button has expired.", { ephemeral: true });
+  }
   const user = i.member.user.id, opt = (n: string) => i.data!.options?.find((o) => o.name === n)?.value;
   try {
     switch (i.data.name) {
-      case "checkin": return await checkin(user);
+      case "checkin": return await checkin(user, i.channel_id);
+      case "leaderboard": return await leaderboard(user);
+      case "raids": return await raidsToggle(user, i.member.roles);
+      case "raid": {
+        const link = String(opt("link") ?? ""), note = String(opt("note") ?? "");
+        after(() => raid(i, link, note).catch(() => editOriginal(i.token, { content: "Something went wrong on our side. Try again in a minute." })));
+        return NextResponse.json({ type: 5, data: { flags: EPHEMERAL } }); // "thinking…", filled in after
+      }
       case "region": return await region(user, String(opt("region") ?? ""));
       case "montra": return reply("🐦 Your free EARLY Montra Copilot: see where your wallet stands in all 5 parts of the MONTRA airdrop, plus missions.", { ephemeral: true, components: linkButton("Open the Copilot", SITE_MONTRA) });
       case "help":
         return reply([
           "**🐦 EARLY Daily Companion**",
-          "`/checkin`: daily check-in",
+          "`/checkin`: check in once every 24h and build your 🔥 streak",
+          "`/leaderboard`: longest live streaks and most check-ins",
           "`/region`: daily reminder in #elysium-private-alpha: Asia (00:00 UTC), Europe (08:00), USA (16:00) or off",
           "`/montra`: free Montra airdrop Copilot",
           "`/missions`: personalized missions (EARLY holders: Hatchling and up)",
@@ -188,6 +295,9 @@ export async function POST(req: Request) {
           "**💎 `/gem`**: share a high-conviction Elysium gem: the token + a **1–2 sentence thesis** with real research. Pings `/alerts` members (first gem of each 8-hour window). Needs the **Elysium Gem** role; low-quality calls lose it.",
           "**📣 `/boost`**: share your high-quality content (tag EARLY + Montra, e.g. an Elysium gems list) + a **1–2 sentence** note for fellow creators to boost (first boost of each 8-hour window pings). Needs the **Elysium Creator** role; low-quality posts lose it.",
           "`/alerts`: turn gem pings on or off",
+          "",
+          `**⚔️ \`/raid\`**: queue an X post about ${RAID_TOPICS} for the daily raid (1 per member every 24h). Once a day (~${RAID_HOUR_UTC}:00 UTC) Raiders get one ping with every queued post to like, repost and quote.`,
+          "`/raids`: join or leave the Raiders (the daily raid ping)",
           "-# Check-ins and missions aren't official Montra airdrop points. Nothing here is financial advice.",
         ].join("\n"), { ephemeral: true });
       case "gem": return await gem(i, String(opt("token") ?? ""), String(opt("thesis") ?? ""));

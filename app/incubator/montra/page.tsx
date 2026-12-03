@@ -42,9 +42,71 @@ async function get<T>(path: string, tries = 2): Promise<T | null> {
   return null;
 }
 
+/** Content ideas for Montra's Contribute part: quote an official post (or explain a Montra page) in your own way, then submit it. */
+type Idea = { title: string; href: string; angle: string; by?: string };
+const IDEA_POSTS: Idea[] = [
+  { title: "MONTRA staking", href: "https://x.com/MontraXYZ/status/2128170833197854758", angle: "Explain staking in 3 steps and what you'd do with the rewards." },
+  { title: "The airdrop breakdown", href: "https://x.com/MontraXYZ/status/2126752937204457919", angle: "Walk through the 5 parts with your own numbers from the Copilot above." },
+  { title: "First Elysium-native listing on Hyperliquid", href: "https://x.com/MontraXYZ/status/2124906512195993898", angle: "Why it matters for Elysium, in your words or a quick graphic." },
+  { title: "Spinor's podcast appearance", href: "https://x.com/MontraXYZ/status/2124582171637952520", angle: "Pull the 3 lines that stuck with you; a clip or quote card works great." },
+  { title: "NVDA and ANT stock pairs", href: "https://x.com/MontraXYZ/status/2120659282353922352", angle: "Stocks on Montra: a chart, meme or your favorite pair and why." },
+  { title: "Potential new trends on Montra", href: "https://x.com/spinor_/status/2127527070821704039", by: "@spinor_", angle: "Pick the trend you'd bet on and make the case." },
+];
+const IDEA_PAGES: Idea[] = [
+  { title: "How to launch a Montra token", href: "https://montramarkets.xyz/launch", angle: "Screen-record a launch start to finish, or a 4-step graphic." },
+  { title: "What you hold that pays you", href: "https://montramarkets.xyz/portfolio", angle: "Show your portfolio breakdown (blur the amounts if you like)." },
+  { title: "New interesting tokens daily", href: "https://montramarkets.xyz/", angle: "A daily \"3 tokens I'm watching\" post or thread." },
+  { title: "Buybacks", href: "https://montramarkets.xyz/buyback", angle: "Visualize the buybacks: what they are and where they go." },
+  { title: "Airdrop leaderboard", href: "https://montramarkets.xyz/airdrop", angle: "Make a leaderboard visual or share where you rank and how." },
+  { title: "Builder program", href: "https://montramarkets.xyz/builders", angle: "Who should build on Montra, and what you'd build." },
+];
+const quoteUrl = (i: Idea) => `https://x.com/intent/post?url=${encodeURIComponent(i.href)}`;
+
+function IdeasPop({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", k);
+    const o = document.body.style.overflow; document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", k); document.body.style.overflow = o; };
+  }, [onClose]);
+  const row = (i: Idea, post: boolean) => (
+    <li key={i.href}>
+      <div><b>{i.title}</b>{i.by && <small className="mc-by">{i.by}</small>}<p>{i.angle}</p></div>
+      <div className="mc-idea-btns">
+        <a className="btn sm" href={i.href} target="_blank" rel="noopener noreferrer">{post ? "View post" : "Open"} ↗</a>
+        <a className="btn sm primary" href={quoteUrl(i)} target="_blank" rel="noopener noreferrer">{post ? "Quote it" : "Post about it"} ↗</a>
+      </div>
+    </li>
+  );
+  return (
+    <div className="mc-pop" role="dialog" aria-modal aria-label="Content ideas" onClick={onClose}>
+      <div className="mc-ideas" onClick={(e) => e.stopPropagation()}>
+        <button className="mc-x" type="button" onClick={onClose} aria-label="Close">×</button>
+        <div className="eyebrow">Content &amp; referrals · Montra airdrop</div>
+        <h3>Make it yours, then submit it</h3>
+        <ol className="mc-ideas-steps">
+          <li><b>1</b><span>Pick a post or page below</span></li>
+          <li><b>2</b><span>Quote it with <em>your</em> angle: a breakdown, graphic, video or meme</span></li>
+          <li><b>3</b><span>Submit the link on Montra&apos;s Contribute page</span></li>
+        </ol>
+        <div className="mc-ideas-body">
+          <div className="eyebrow">Montra posts to quote</div>
+          <ul className="mc-ideas-list">{IDEA_POSTS.map((i) => row(i, true))}</ul>
+          <div className="eyebrow">Montra pages to break down</div>
+          <ul className="mc-ideas-list">{IDEA_PAGES.map((i) => row(i, false))}</ul>
+        </div>
+        <div className="mc-ideas-foot">
+          <p>Original takes count; copy-paste doesn&apos;t. Tag @MontraXYZ and @socialsrising.</p>
+          <a className="btn primary sm" href={CONTRIBUTE} target="_blank" rel="noopener noreferrer">Submit on Contribute ↗</a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 type Part = { key: string; title: string; counts: string; on: boolean | null; stat: React.ReactNode; acts: Act[]; extra?: React.ReactNode };
 
-function parts(d: Data): Part[] {
+function parts(d: Data, openIdeas: () => void): Part[] {
   const s = d.season, r = d.retro, l = d.lps, c = d.contrib, t = d.top10;
   const weeks = s?.top10?.weeks?.length ?? 0, lpWallets = d.lpsAll?.totals?.wallets;
   const daysLeft = t ? Math.max(0, Math.ceil((t.week.endsAt - Date.now()) / 86_400_000)) : null;
@@ -83,6 +145,7 @@ function parts(d: Data): Part[] {
       on: c ? n(c.points) > 0 : null,
       stat: c == null ? "Couldn't load, try again" : <><b>{fmt(c.points)}</b> pts · {c.approved} approved</>,
       acts: [{ label: "Submit your content", href: CONTRIBUTE }],
+      extra: <button type="button" className="mc-ideas-btn" onClick={openIdeas}>🎬 Need an idea? 12 Montra posts and pages to quote →</button>,
     },
   ];
 }
@@ -114,6 +177,9 @@ function Copilot() {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState<Record<string, boolean>>({});
   const [pop, setPop] = useState(false);
+  const [ideas, setIdeas] = useState(false);
+  const openIdeas = useCallback(() => { setPop(false); setIdeas(true); }, []);
+  const closeIdeas = useCallback(() => setIdeas(false), []);
   const dayKey = wallet ? `early-montra:${wallet}:${new Date().toISOString().slice(0, 10)}` : "";
 
   const load = useCallback(async (w: string) => {
@@ -141,12 +207,13 @@ function Copilot() {
     try { localStorage.setItem(dayKey, JSON.stringify(next)); } catch { /* private mode */ }
   }
 
-  const list = data ? parts(data) : [];
+  const list = data ? parts(data, openIdeas) : [];
   const todo = data ? missions(data) : [];
   const inCount = list.filter((p) => p.on).length;
   const share = data ? `My MONTRA airdrop check: ${inCount}/5 parts, ${fmt(data.season?.points)} Season 2 pts 🐦\n\nCheck yours free 👉 proofofreal.app/montra` : "";
   return (
     <>
+      {ideas && <IdeasPop onClose={closeIdeas} />}
       {pop && data && (
         <div className="mc-pop" role="dialog" aria-modal aria-label="Your results" onClick={() => setPop(false)}>
           <div className="mc-pop-card" onClick={(e) => e.stopPropagation()}>
@@ -176,6 +243,12 @@ function Copilot() {
           </form>
         </div>
       </section>
+
+      <button type="button" className="mc-ideas-strip" onClick={openIdeas}>
+        <span aria-hidden>🎬</span>
+        <span><b>Earn Contribute points with content</b><small>12 Montra posts and pages to quote in your own way, then submit</small></span>
+        <span className="go">Get ideas →</span>
+      </button>
 
       {wallet && (
         <section className="blk" style={{ paddingTop: 6 }}>

@@ -18,7 +18,6 @@ export const SITE_MONTRA = "https://proofofreal.app/montra";
 export const CHECKIN_CHANNEL = "elysium-private-alpha";
 /** Names the bot accepts for its channel, in order of preference. */
 const CHANNEL_NAMES = ["elysium-private-alpha", "montra-private-alpha"];
-type Channel = { id: string; name: string; type: number };
 const bare = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 /** The bot's channel, matched loosely so emoji or symbols in the name ("🔒・elysium-private-alpha") still count. */
 export const findCheckinChannel = (channels: Channel[]) =>
@@ -31,6 +30,7 @@ export const REGIONS = {
   usa: { role: "USA check-ins", emoji: "🌎", hour: 16 },
 } as const;
 export type Region = keyof typeof REGIONS;
+export type Channel = { id: string; name: string; type: number };
 
 /** Roles the server team gives (and takes back) by hand: who may post gems and creator boosts. */
 export const GEM_POSTER_ROLES = ["elysium gem", "elysium gems"];
@@ -39,6 +39,28 @@ export const CREATOR_ROLES = ["elysium creator", "elysium creators"];
 export const GEM_ALERTS_ROLE = "Gem alerts";
 /** Seconds between posts per member. */
 export const POST_COOLDOWN = 8 * 3600;
+/** One check-in per member every 24 hours; the streak survives if the next one comes within 48 hours. */
+export const CHECKIN_COOLDOWN = 24 * 3600;
+export const STREAK_GRACE = 48 * 3600;
+
+/** Raids: members queue X posts about EARLY with /raid; once a day the bot pings the opt-in Raiders role with the list. */
+export const RAID_ROLE = "Raiders";
+export const RAID_TOPICS = "$EARLY / $MOAN";
+export const RAID_HOUR_UTC = 17;
+export const RAID_PREFIX = "⚔️ Raid post from";
+export const RAID_DIGEST = "**⚔️ DAILY RAID**";
+/** Raid posts go to a #raids channel when there is one, else the check-in channel. */
+export const findRaidChannel = (channels: Channel[]) =>
+  channels.find((c) => (c.type === 0 || c.type === 5) && /raid/.test(bare(c.name))) ?? findCheckinChannel(channels);
+/** A clean x.com status link, or null. */
+export function xStatus(link: string) {
+  try {
+    const u = new URL(link.trim());
+    const m = u.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status(?:es)?\/(\d{5,25})/);
+    if (u.protocol !== "https:" || !/^(www\.|mobile\.)?(x|twitter)\.com$/.test(u.hostname) || !m) return null;
+    return `https://x.com/${m[1]}/status/${m[2]}`;
+  } catch { return null; }
+}
 /** Current 8-hour ping window, aligned to the Asia/Europe/USA reminders (00/08/16 UTC). */
 export const pingWindow = () => `${today()}:${Math.floor(new Date().getUTCHours() / 8)}`;
 

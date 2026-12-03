@@ -1,13 +1,22 @@
 // One-time (and re-runnable) setup: registers the slash commands in the EARLY server and creates the three region
 // roles if missing (new roles sit below the bot's, so it can assign them). Authorization: Bearer CRON_SECRET.
 import { NextResponse } from "next/server";
-import { CHECKIN_CHANNEL, GEM_ALERTS_ROLE, REGIONS, authorized, discord, env, findCheckinChannel, guildId, guildRoles, roleByName } from "../_discord";
+import { CHECKIN_CHANNEL, GEM_ALERTS_ROLE, RAID_ROLE, REGIONS, authorized, discord, env, findCheckinChannel, findRaidChannel, guildId, guildRoles, kv, roleByName } from "../_discord";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const COMMANDS = [
-  { name: "checkin", description: "Daily check-in" },
+  { name: "checkin", description: "Check in (once every 24h) and build your streak" },
+  { name: "leaderboard", description: "Longest live check-in streaks and most check-ins" },
+  {
+    name: "raid", description: "Queue an X post about EARLY for today's raid (1 per member every 24h)",
+    options: [
+      { type: 3, name: "link", description: "Link to the X post, e.g. https://x.com/you/status/…", required: true, max_length: 300 },
+      { type: 3, name: "note", description: "Optional: what it's about, in a few words", required: false, max_length: 140 },
+    ],
+  },
+  { name: "raids", description: "Join or leave the Raiders (one daily raid ping)" },
   {
     name: "region", description: "Daily check-in reminders for your region (or turn them off)",
     options: [{ type: 3, name: "region", description: "When to remind you", required: true, choices: [
@@ -50,7 +59,7 @@ async function setup() {
   await discord(`/applications/${env.appId}/guilds/${gid}/commands`, { method: "PUT", body: JSON.stringify(COMMANDS) });
   done.push(`registered ${COMMANDS.length} commands`);
   const roles = await guildRoles();
-  for (const name of [...Object.values(REGIONS).map((r) => r.role), GEM_ALERTS_ROLE]) {
+  for (const name of [...Object.values(REGIONS).map((r) => r.role), GEM_ALERTS_ROLE, RAID_ROLE]) {
     if (roleByName(roles, name)) continue;
     await discord(`/guilds/${gid}/roles`, { method: "POST", body: JSON.stringify({ name, mentionable: true, permissions: "0" }) });
     done.push(`created role "${name}"`);
@@ -66,5 +75,9 @@ async function setup() {
     const read = await discord(`/channels/${ch.id}/messages?limit=1`).then(() => "ok").catch((e: Error) => e.message.slice(0, 120));
     done.push(read === "ok" ? `channel #${ch.name}: bot can read it` : `note: found #${ch.name} but can't read it (${read}): allow View Channel + Read Message History`);
   }
+  const raidCh = findRaidChannel(channels);
+  done.push(raidCh && raidCh.id !== ch?.id ? `raids post in #${raidCh.name}` : `raids post in #${raidCh?.name ?? CHECKIN_CHANNEL} (create a #raids channel to give them their own)`);
+  const store = env.kvUrl ? await kv("PING").then(() => "ok").catch((e: Error) => e.message) : "not connected";
+  done.push(store === "ok" ? "streak storage: connected" : `note: streak storage ${store}: connect Upstash for Redis in Vercel for streaks + /leaderboard`);
   return NextResponse.json({ ok: true, done });
 }
