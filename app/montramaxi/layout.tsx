@@ -1,9 +1,9 @@
-import { Anton, Inter } from "next/font/google";
+import { Archivo } from "next/font/google";
 import "./montramaxi.css";
 
-const anton = Anton({ subsets: ["latin"], weight: ["400"], variable: "--mx-display" });
-const inter = Inter({ subsets: ["latin"], weight: ["400", "600", "800"], variable: "--mx-body" });
+// One family, used at three widths: expanded for headlines, condensed for the meter's numbers, normal for text.
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--mx-font", display: "swap" });
 
 export default function MontraMaxiLayout({ children }: { children: React.ReactNode }) {
-  return <div className={`mx ${anton.variable} ${inter.variable}`}>{children}</div>;
+  return <div className={`mx ${archivo.variable}`}>{children}</div>;
 }

@@ -1,12 +1,14 @@
 // Montra Maxi Test score: X followers (public, via vxtwitter/fxtwitter) + the wallet's MONTRA, EARLY, MOAN and top-15
 // Montra token balances (read from Elysium). Returns the breakdown and a signed share link. Nothing is signed on-chain.
-// When the board store is connected, the result (with the wallet) is kept privately for 3 days so the person can
-// enter the board by posting it; the wallet never goes in the share link or on the public board.
+// When the board store is connected, the result (with the wallet) is kept for 3 days so the person can enter the
+// board by posting it, and the share link is a short /montramaxi/<id>. The wallet never goes in a share link; it shows
+// on the public board only if the person enters.
 import { NextResponse } from "next/server";
 import { createPublicClient, erc20Abi, formatUnits, http, isAddress } from "viem";
 import { elysium } from "../../../launchpad/_lib/chains";
-import { EARLY, MONTRA, MOAN, PATH, SITE, bagLevel, cleanHandle, earlyLevel, levelDb, moanLevel, montraLevel, score, tierFor, xLevel, type Bag, type Level, type Result } from "../../../montramaxi/_lib/maxi";
-import { K, PENDING_TTL, kvMany, storeOn, type Pending } from "../../../montramaxi/_lib/store";
+import { EARLY, MONTRA, MOAN, PATH, SITE, bagLevel, cleanHandle, earlyLevel, levelDb, moanLevel, montraLevel, score, tierFor, topPercent, xLevel, type Bag, type Level, type Result } from "../../../montramaxi/_lib/maxi";
+import { randomBytes } from "node:crypto";
+import { K, PENDING_TTL, SHORT_TTL, kvMany, storeOn, type Pending } from "../../../montramaxi/_lib/store";
 import { sign } from "../../../montramaxi/_lib/sign";
 
 export const runtime = "nodejs";
@@ -71,6 +73,10 @@ async function balances(wallet: `0x${string}`) {
   return { montra: amt(0), early: amt(1), moan: amt(2), bags };
 }
 
+const B62 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+/** 7 random base-62 characters for a short share link. */
+const shortId = () => Array.from(randomBytes(7), (b) => B62[b % 62]).join("");
+
 // POST so the wallet address never sits in a URL or a log line.
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { x?: unknown; w?: unknown; fr?: unknown };
@@ -97,12 +103,16 @@ export async function POST(req: Request) {
     v: 1, h: x?.handle ?? handle, n: (x?.name ?? handle).replace(/[\u0000-\u001f]/g, "").slice(0, 32), a: x ? avatarPath(x.avatar) : "",
     s: total, t: tier.key, p: parts.map((p) => p.db), ts: Math.floor(Date.now() / 1000),
   };
+  // "Top X%": how many of everyone tested (latest score per handle) moan louder.
+  const rank = (await kvMany([["INCR", K.tests], ["ZADD", K.all, total, result.h.toLowerCase()], ["ZCOUNT", K.all, `(${total}`, "+inf"], ["ZCARD", K.all]]).catch(() => null)) as [number, number, number, number] | null;
+  if (rank && Number(rank[3]) > 0) result.q = topPercent(total, Number(rank[2]) || 0, Number(rank[3]));
   const r = sign(result);
-  // Keep this result (privately) so posting it can enter the board; count the test either way.
+  // Keep this result (privately) so posting it can enter the board, and give it a short share link.
   const pending: Pending = { r: result, w: w.toLowerCase(), xs: !x, montra: bal?.montra ?? 0, early: bal?.early ?? 0, moan: bal?.moan ?? 0 };
-  await kvMany([["INCR", K.tests], ["SET", K.pending(result.h), JSON.stringify(pending), "EX", PENDING_TTL]]).catch(() => null);
+  const id = shortId();
+  const saved = r ? await kvMany([["SET", K.pending(result.h), JSON.stringify(pending), "EX", PENDING_TTL], ["SET", K.short(id), r, "EX", SHORT_TTL]]).catch(() => null) : null;
   return NextResponse.json({
     result, r, parts, wallet: !!w, board: storeOn(), holdings: bal, followers: x?.followers ?? null, xFound: !!x,
-    shareUrl: r ? `${SITE}${PATH}?r=${r}` : `${SITE}${PATH}`,
+    shareUrl: saved ? `${SITE}${PATH}/${id}` : r ? `${SITE}${PATH}?r=${r}` : `${SITE}${PATH}`,
   }, { headers: { "Cache-Control": "private, no-store" } });
 }

@@ -30,6 +30,7 @@ export function verify(token: string | undefined | null): Result | null {
     const r = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as Result;
     if (r.v !== 1 || !/^[A-Za-z0-9_]{1,15}$/.test(r.h) || typeof r.s !== "number" || !TIERS.some((t) => t.key === r.t)) return null;
     if (r.a && !/^\d+\/[A-Za-z0-9_-]+_400x400\.(jpg|jpeg|png)$/.test(r.a)) r.a = "";
+    if (r.q != null && !(Number.isInteger(r.q) && r.q >= 1 && r.q <= 100)) delete r.q;
     return r;
   } catch { return null; }
 }

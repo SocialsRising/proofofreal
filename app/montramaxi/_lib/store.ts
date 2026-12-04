@@ -5,9 +5,11 @@ import "server-only";
    Keys:
      mx:tests          count of tests run
      mx:p:<handle>     the latest result + wallet + bag sizes, kept 3 days until the person posts (private)
-     mx:e              hash handle → entry JSON (verified posters; the wallet is only read by the export)
+     mx:e              hash handle → entry JSON (verified posters; the board shows their wallet)
      mx:lb             sorted set handle → dB (+ a tiny earlier-is-better tiebreak)
-     mx:w:<wallet>     the handle that entered with this wallet (one wallet, one entry) */
+     mx:w:<wallet>     the handle that entered with this wallet (one wallet, one entry)
+     mx:all            sorted set handle → latest dB of everyone tested (for "top X%")
+     mx:s:<id>         short share link id → signed result, kept 30 days */
 import type { Result } from "./maxi";
 
 const URL_ = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL ?? "";
@@ -34,8 +36,12 @@ export const K = {
   entries: "mx:e",
   board: "mx:lb",
   wallet: (w: string) => `mx:w:${w.toLowerCase()}`,
+  all: "mx:all",
+  short: (id: string) => `mx:s:${id}`,
 };
 export const PENDING_TTL = 3 * 86_400;
+export const SHORT_TTL = 30 * 86_400;
+export const SHORT_ID = /^[A-Za-z0-9]{7}$/;
 
 /** Saved when someone takes the test, so their entry can't be edited between the test and the post. */
 export type Pending = { r: Result; w: string; xs: boolean; montra: number; early: number; moan: number };

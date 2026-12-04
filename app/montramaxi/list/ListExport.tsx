@@ -28,15 +28,18 @@ export function ListExport() {
   return (
     <main className="mx-main">
       <section className="mx-hero">
-        <h1 style={{ fontSize: "2.6rem" }}>Montra Maxi <span className="pink">entries</span></h1>
-        <form className="mx-card mx-form" onSubmit={download}>
+        <h1>Board entries</h1>
+        <p className="mx-lead">Every verified post, loudest first, as a CSV.</p>
+      </section>
+      <section className="mx-device">
+        <form className="mx-form" onSubmit={download}>
           <label>
             <span>Team key</span>
             <input type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" />
           </label>
           <button className="mx-go" type="submit" disabled={busy || !key.trim()}>{busy ? "Downloading…" : "Download CSV"}</button>
           {msg && <p className="mx-fine">{msg}</p>}
-          <p className="mx-fine">Loudest first: handle, score, tier, wallet, $MOAN/$MONTRA/$EARLY held at test time, and the post link.</p>
+          <p className="mx-fine">Columns: handle, score, tier, wallet, the $MOAN, $MONTRA and $EARLY they held when tested, and the post link.</p>
         </form>
       </section>
     </main>

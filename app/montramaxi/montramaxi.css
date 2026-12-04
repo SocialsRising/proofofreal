@@ -1,128 +1,202 @@
-/* Montra Maxi Test. Everything is scoped under .mx; keyframes stay at the top level (the minifier drops nested ones). */
-@keyframes mxEq { 0%, 100% { transform: scaleY(.25) } 50% { transform: scaleY(1) } }
-@keyframes mxIn { from { opacity: 0; transform: translateY(10px) scale(.98) } to { opacity: 1; transform: none } }
-@keyframes mxPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,47,160,.55) } 50% { box-shadow: 0 0 0 10px rgba(255,47,160,0) } }
+/* Montra Maxi Test: a hot-pink page with one piece of hardware on it, the moan meter. Everything is scoped under .mx;
+   keyframes stay at the top level (the minifier drops nested ones).
+
+   Palette
+     --pink    #FF7AB6  page
+     --shell   #FFC9E1  panels on the page
+     --ink     #2A0B1E  text and the meter's body
+     --ivory   #FFF4E4  the dial face and inputs
+     --amber   #FFB21A  the meter's readout
+     --red     #E11D2E  the needle and the peak light */
+
+@keyframes mxJitter {
+  0% { transform: rotate(-38deg) } 14% { transform: rotate(22deg) } 27% { transform: rotate(-12deg) } 41% { transform: rotate(44deg) }
+  55% { transform: rotate(4deg) } 68% { transform: rotate(52deg) } 82% { transform: rotate(-20deg) } 100% { transform: rotate(-38deg) }
+}
+@keyframes mxBlink { 50% { opacity: .35 } }
 
 .mx {
-  --bg: #0B0614; --card: rgba(255,255,255,.05); --line: rgba(255,255,255,.12); --fg: #fff; --fg2: rgba(255,255,255,.74); --fg3: rgba(255,255,255,.55);
-  --pink: #FF2FA0; --pink2: #FF5FCB; --gold: #FFE14D; --purple: #7C3AED;
-  min-height: 100dvh; background: var(--bg); color: var(--fg); font-family: var(--mx-body), system-ui, sans-serif; position: relative; overflow-x: hidden;
+  --pink: #FF7AB6; --shell: #FFC9E1; --ink: #2A0B1E; --ink2: #5C2A47; --ivory: #FFF4E4; --amber: #FFB21A; --red: #E11D2E;
+  --wide: "wdth" 125; --narrow: "wdth" 62;
+  min-height: 100dvh; background: var(--pink); color: var(--ink);
+  font-family: var(--mx-font), system-ui, sans-serif; font-size: 16px; line-height: 1.5;
 }
+.mx *, .mx *::before, .mx *::after { box-sizing: border-box }
 .mx a { color: inherit }
-.mx .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace }
-.mx-main { position: relative; max-width: 980px; margin: 0 auto; padding: 18px 16px 40px }
-.mx-glow { position: absolute; inset: -200px -200px auto; height: 760px; pointer-events: none;
-  background: radial-gradient(520px 340px at 80% 20%, rgba(255,47,160,.28), transparent 70%), radial-gradient(480px 360px at 10% 40%, rgba(124,58,237,.32), transparent 70%) }
-.mx-top { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px }
-.mx-top a { color: var(--fg2); font-size: .9rem; text-decoration: none }
-.mx-pill { font-family: var(--mx-display); letter-spacing: .12em; text-transform: uppercase; font-size: .95rem; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid var(--line) }
+.mx :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px }
+.mx .mx-device :focus-visible { outline-color: var(--amber) }
 
-.mx-shared { position: relative; margin: 16px 0 0; padding: 12px 16px; border-radius: 14px; border: 1px solid rgba(255,225,77,.45); background: rgba(255,225,77,.08); color: var(--fg2) }
-.mx-shared b { color: var(--fg) }
+.mx-main { max-width: 1080px; margin: 0 auto; padding: 18px 18px 48px }
+/* Wide screens: the question on the left, the meter on the right, so the form sits above the fold. */
+@media (min-width: 980px) {
+  .mx-stage { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 56px; align-items: start; padding-top: 34px }
+  .mx-stage .mx-hero { padding-top: 26px }
+  .mx-hero h1 { font-size: clamp(3.6rem, 6.2vw, 5.4rem) }
+}
 
-.mx-hero { position: relative; text-align: center; padding: 34px 0 8px }
-.mx-hero h1 { font-family: var(--mx-display); font-weight: 400; text-transform: uppercase; font-size: clamp(2.6rem, 9vw, 5.4rem); line-height: .98; letter-spacing: .01em; margin: 14px auto 12px; max-width: 14ch }
-.mx .pink { color: var(--pink); text-shadow: 0 0 34px rgba(255,47,160,.55) }
-.mx .gold { color: var(--gold); text-shadow: 0 0 34px rgba(255,225,77,.4) }
-.mx-lead { color: var(--fg2); font-size: 1.08rem; max-width: 46ch; margin: 0 auto 22px }
+.mx-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: .95rem }
+.mx-top a { text-decoration: none; font-weight: 600 }
+.mx-top a:hover { text-decoration: underline }
+.mx-mark { font-variation-settings: var(--wide); font-weight: 800 }
 
-.mx-eq { display: flex; justify-content: center; align-items: center; gap: 4px; height: 46px }
-.mx-eq i { display: block; width: 5px; height: 100%; border-radius: 3px; background: linear-gradient(180deg, var(--gold), var(--pink), var(--purple)); transform-origin: center; animation: mxEq 900ms ease-in-out infinite }
-@media (prefers-reduced-motion: reduce) { .mx-eq i { animation: none; transform: scaleY(.6) } }
+.mx-shared { margin: 18px 0 0; padding: 12px 16px; border-radius: 14px; background: var(--shell); border: 2px solid var(--ink) }
 
-.mx-card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px }
-.mx-form { max-width: 520px; margin: 0 auto; display: grid; gap: 14px; text-align: left; animation: mxIn .35s ease-out }
+/* Hero: the question, set wide and heavy, left aligned. */
+.mx-hero { padding: 36px 0 22px }
+.mx-hero h1 {
+  margin: 0; font-weight: 900; font-variation-settings: var(--wide);
+  font-size: clamp(2.5rem, 9.2vw, 4.6rem); line-height: .98; letter-spacing: -.02em; max-width: 12ch; text-wrap: balance;
+}
+.mx-lead { margin: 16px 0 0; max-width: 52ch; font-size: 1.08rem; color: var(--ink2) }
+
+/* The meter. */
+.mx-device { background: var(--ink); color: var(--ivory); border-radius: 30px; padding: 14px; display: grid; gap: 14px; scroll-margin-top: 12px }
+.mx-dial { display: block; width: 100%; height: auto }
+.mx-dial-face { fill: var(--ivory) }
+.mx-tick { stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round }
+.mx-tick.major { stroke-width: 3 }
+.mx-dial-num { fill: var(--ink); font-family: var(--mx-font); font-variation-settings: var(--narrow); font-weight: 700; font-size: 17px; text-anchor: middle }
+.mx-dial-unit { fill: var(--ink2); font-family: var(--mx-font); font-style: italic; font-weight: 600; font-size: 20px; text-anchor: middle }
+.mx-peak { fill: #E9D6C9; stroke: var(--ink); stroke-width: 1.5 }
+.mx-peak.on { fill: var(--red); animation: mxBlink .5s steps(1) 3 }
+.mx-peak-label { fill: var(--ink2); font-family: var(--mx-font); font-size: 14px; font-weight: 600; text-anchor: end }
+.mx-pivot { fill: var(--ink) }
+.mx-needle { transform-box: view-box; transform-origin: 200px 212px; transition: transform 1.5s cubic-bezier(.2, 1.45, .4, 1) }
+.mx-needle line { stroke: var(--red); stroke-width: 4; stroke-linecap: round }
+.mx-needle-jitter { transform-box: view-box; transform-origin: 200px 212px; animation: mxJitter 1.1s ease-in-out infinite }
+.is-form .mx-needle, .is-followers .mx-needle { transition-duration: .6s; transition-timing-function: ease-out }
+
+.mx-readout { display: flex; align-items: center; gap: 14px; padding: 4px 6px }
+.mx-db {
+  display: flex; align-items: baseline; gap: 4px; min-width: 4.2ch; padding: 6px 14px 4px; border-radius: 12px; background: #140409;
+  color: var(--amber); font-variation-settings: var(--narrow); font-weight: 800; font-size: 3.1rem; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.mx-db small { font-size: 1.05rem; font-weight: 700 }
+.mx-status { margin: 0; flex: 1; min-width: 0; font-size: 1rem; color: var(--ivory) }
+.mx-status b { display: block; font-variation-settings: var(--wide); font-weight: 800; font-size: 1.35rem; line-height: 1.15 }
+.mx-status span { color: #FFC9E1 }
+
+.mx-form { display: grid; gap: 12px; padding: 4px 6px 8px }
 .mx-form label { display: grid; gap: 6px }
-.mx-form label span { font-weight: 600; font-size: .92rem }
-.mx-form label em { font-style: normal; font-weight: 400; color: var(--fg3); margin-left: 6px; font-size: .82rem }
-.mx-form input { width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: var(--fg); font-size: 1.05rem; outline: none }
-.mx-form input:focus { border-color: var(--pink2); box-shadow: 0 0 0 3px rgba(255,47,160,.25) }
-.mx-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 15px 22px; border: 0; border-radius: 14px; cursor: pointer; text-decoration: none;
-  font-family: var(--mx-display); font-size: 1.35rem; letter-spacing: .04em; text-transform: uppercase; color: #fff !important;
-  background: linear-gradient(90deg, var(--pink), var(--purple)); animation: mxPulse 2.2s ease-in-out infinite }
-.mx-go:hover { filter: brightness(1.08) }
-.mx-btn { padding: 13px 18px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer }
-.mx-btn:hover:not(:disabled) { background: rgba(255,255,255,.12) }
-.mx-btn:disabled { opacity: .5; cursor: default }
-.mx-err { color: #FF8FA3; margin: 0; font-size: .92rem }
-.mx-fine { color: var(--fg3); font-size: .8rem; margin: 0 }
+.mx-form label span { font-weight: 600; font-size: .95rem }
+.mx-form label em { font-style: normal; font-weight: 400; color: #D9B9C9; margin-left: 6px; font-size: .85rem }
+.mx-form input, .mx-row input {
+  width: 100%; min-width: 0; padding: 13px 14px; border-radius: 12px; border: 2px solid transparent; background: var(--ivory); color: var(--ink);
+  font: inherit; font-size: 1.02rem; outline: none;
+}
+.mx-form input:focus { border-color: var(--amber) }
+.mx-row input:focus { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink) }
+.mx-mono { font-variant-numeric: tabular-nums; letter-spacing: .01em }
+.mx-go {
+  padding: 15px 20px; border: 0; border-radius: 14px; cursor: pointer; background: var(--pink); color: var(--ink);
+  font: inherit; font-variation-settings: var(--wide); font-weight: 900; font-size: 1.3rem;
+}
+.mx-go:hover { background: #FF94C4 }
+.mx-go:active { transform: translateY(1px) }
+.mx-err { margin: 0; color: #FFB3BD; font-weight: 600 }
+.mx-panel .mx-err { color: #B0101F }
+.mx-ok { margin: 0; font-weight: 700 }
+.mx-fine { margin: 0; font-size: .85rem; color: #D9B9C9 }
+.mx-panel .mx-fine { color: var(--ink2) }
 .mx-q { margin: 0; font-size: 1.05rem }
 .mx-chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px }
-.mx-chip { padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer }
-.mx-chip:hover { border-color: var(--pink2) }
-.mx-linkbtn { background: none; border: 0; color: var(--fg3); font: inherit; cursor: pointer; justify-self: start; padding: 0 }
-.mx-loading { display: grid; gap: 10px; justify-items: center; padding: 30px 0; color: var(--fg2); font-size: 1.1rem }
+.mx-chip { padding: 12px; border-radius: 12px; border: 2px solid var(--ivory); background: transparent; color: var(--ivory); font: inherit; font-weight: 700; cursor: pointer }
+.mx-chip:hover { background: var(--ivory); color: var(--ink) }
+.mx-linkbtn { justify-self: start; padding: 0; border: 0; background: none; color: #D9B9C9; font: inherit; text-decoration: underline; cursor: pointer }
 
-.mx-result { position: relative; display: grid; gap: 18px; padding-top: 22px; animation: mxIn .4s ease-out; scroll-margin-top: 12px }
-.mx-score { text-align: center }
-.mx-score-num { display: flex; justify-content: center; align-items: flex-end; gap: 8px; font-family: var(--mx-display); line-height: .9; color: var(--gold); text-shadow: 0 0 40px rgba(255,225,77,.45) }
-.mx-score-num b { font-weight: 400; font-size: clamp(6rem, 24vw, 10rem) }
-.mx-score-num span { font-size: clamp(2rem, 7vw, 3.4rem); padding-bottom: .5em }
-.mx-score-title { font-family: var(--mx-display); text-transform: uppercase; font-size: clamp(2rem, 7vw, 3.2rem); color: var(--tc); text-shadow: 0 0 30px color-mix(in srgb, var(--tc) 60%, transparent) }
-.mx-score p { color: var(--fg2); max-width: 52ch; margin: 6px auto 0 }
-.mx-like { color: var(--fg3) }
-.mx-meter { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 420px; margin: 16px auto 0 }
-.mx-meter i { height: 12px; border-radius: 6px; background: rgba(255,255,255,.12) }
-.mx-meter i.on { background: var(--c); box-shadow: 0 0 14px var(--c) }
-.mx-next { font-size: .95rem }
-.mx-next b { color: var(--fg) }
+.mx-verdict { padding: 0 6px 8px }
+.mx-verdict p { margin: 0; color: #F3DCE7 }
+.mx-verdict .mx-next { margin-top: 6px; color: var(--amber); font-weight: 700 }
 
-.mx-cardimg { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); aspect-ratio: 1200 / 630; background: rgba(255,255,255,.03) }
-.mx-cardimg img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .35s }
+/* After the reading. */
+.mx-result { display: grid; gap: 16px; margin-top: 18px }
+.mx-col { display: grid; gap: 16px; align-content: start; min-width: 0 }
+@media (min-width: 980px) {
+  .mx-result { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; margin-top: 32px }
+  .mx-result .mx-split { grid-column: 1 / -1 }
+}
+.mx-cardimg { position: relative; border-radius: 18px; overflow: hidden; border: 2px solid var(--ink); aspect-ratio: 1200 / 630; background: var(--shell) }
+.mx-cardimg img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .3s }
 .mx-cardimg img.ok { opacity: 1 }
-.mx-cardph { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; color: var(--fg3) }
-.mx-share { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center }
-.mx-share .mx-go { flex: 1 1 260px; max-width: 420px }
-.mx-post { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--mx-body); font-size: .9rem; color: var(--fg2); background: rgba(0,0,0,.3); border: 1px dashed var(--line); border-radius: 14px; padding: 12px 14px }
+.mx-cardph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink2); font-weight: 600 }
 
-.mx-tease { display: grid; gap: 4px; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(255,47,160,.5); background: linear-gradient(90deg, rgba(255,47,160,.14), rgba(124,58,237,.1)) }
-.mx-tease span { color: var(--fg2); font-size: .92rem }
+.mx-share { display: flex; flex-wrap: wrap; gap: 8px }
+.mx-btn {
+  display: inline-flex; align-items: center; justify-content: center; padding: 12px 18px; border-radius: 12px; border: 2px solid var(--ink);
+  background: transparent; color: var(--ink); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap;
+}
+.mx-btn:hover:not(:disabled) { background: var(--shell) }
+.mx-btn.primary { background: var(--ink); color: var(--ivory) }
+.mx-btn.primary:hover:not(:disabled) { background: #43122F }
+.mx-btn:disabled { opacity: .45; cursor: default }
+.mx-share .mx-btn.primary { flex: 1 1 200px; font-variation-settings: var(--wide); font-weight: 900; font-size: 1.15rem }
+.mx-post { margin: 0; padding: 14px 16px; border-radius: 14px; background: var(--shell); white-space: pre-wrap; word-break: break-word; font: inherit; font-size: .95rem }
 
-.mx-grid { display: grid; gap: 14px; grid-template-columns: 1fr }
-@media (min-width: 760px) { .mx-grid { grid-template-columns: 1fr 1fr } }
-.mx-grid h3 { margin: 0 0 10px; font-family: var(--mx-display); font-weight: 400; text-transform: uppercase; letter-spacing: .04em; font-size: 1.3rem }
-.mx-parts, .mx-louder { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px }
-.mx-parts li, .mx-louder li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.04); font-size: .92rem }
-.mx-parts li span, .mx-louder li span { color: var(--fg2); min-width: 0; overflow-wrap: anywhere }
-.mx-parts li b, .mx-louder li b { white-space: nowrap; color: var(--gold) }
-.mx-parts li.zero b { color: var(--fg3) }
-.mx-parts li.total { background: rgba(255,225,77,.1); font-weight: 800 }
-.mx-parts li.total span { color: var(--fg) }
-.mx-louder a { color: var(--pink2) }
+.mx-panel { padding: 18px; border-radius: 18px; background: var(--shell) }
+.mx-panel h2 { margin: 0 0 6px; font-variation-settings: var(--wide); font-weight: 800; font-size: 1.25rem; line-height: 1.2 }
+.mx-panel > p { margin: 0 0 12px }
+.mx-enter { border: 2px solid var(--ink) }
+.mx-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px }
+.mx-row input { flex: 1 1 220px; border-color: var(--ink) }
+.mx-challenge .mx-row { margin: 8px 0 0 }
 
-.mx-ladder { position: relative; margin-top: 34px }
-.mx-ladder h2 { font-family: var(--mx-display); font-weight: 400; text-transform: uppercase; letter-spacing: .04em; font-size: 1.7rem; margin: 0 0 12px; text-align: center }
-.mx-ladder ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) }
-.mx-ladder li { display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); border-left: 4px solid var(--c) }
-.mx-ladder li.me { background: color-mix(in srgb, var(--c) 18%, transparent); box-shadow: 0 0 24px color-mix(in srgb, var(--c) 40%, transparent) }
-.mx-ladder li div { display: grid }
-.mx-ladder small { color: var(--fg3); font-size: .78rem }
-.mx-l-emoji { font-size: 1.6rem }
-.mx-how { margin-top: 14px; color: var(--fg2); font-size: .9rem }
-.mx-how summary { cursor: pointer; text-align: center; color: var(--fg3) }
-.mx-how ul { margin: 10px auto 0; max-width: 620px; display: grid; gap: 4px }
-.mx-how b { color: var(--gold) }
+.mx-split { display: grid; gap: 16px }
+@media (min-width: 700px) { .mx-split { grid-template-columns: 1fr 1fr } }
+.mx-parts { list-style: none; margin: 8px 0 14px; padding: 0 }
+.mx-parts li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(42, 11, 30, .18) }
+.mx-parts li span { min-width: 0; overflow-wrap: anywhere }
+.mx-parts li b { white-space: nowrap; font-variation-settings: var(--narrow); font-weight: 800; font-size: 1.1rem; font-variant-numeric: tabular-nums }
+.mx-parts li.zero { color: var(--ink2) }
+.mx-parts li.zero b { font-weight: 500 }
+.mx-parts li.total { border-bottom: 0; font-weight: 800 }
+.mx-parts li.total b { font-size: 1.3rem }
+.mx-parts a { font-weight: 600 }
 
-.mx-foot { position: relative; display: grid; gap: 4px; text-align: center; margin-top: 34px; color: var(--fg3); font-size: .8rem }
+/* The board. */
+.mx-board { margin-top: 40px }
+.mx-board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin-bottom: 10px }
+.mx-board h2, .mx-ladder h2 { margin: 0; font-variation-settings: var(--wide); font-weight: 900; font-size: 2rem; line-height: 1.05; letter-spacing: -.01em }
+.mx-board-head p { margin: 0; color: var(--ink2) }
+.mx-board ol { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink) }
+.mx-board li {
+  display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; grid-template-areas: "rk who score" "rk wallet score";
+  align-items: center; gap: 2px 12px; padding: 10px 4px; border-bottom: 1px solid rgba(42, 11, 30, .22);
+}
+@media (min-width: 640px) { .mx-board li { grid-template-columns: 2.4rem minmax(0, 1fr) auto 5.5rem; grid-template-areas: "rk who wallet score" } }
+.mx-board li.me { background: var(--shell); border-radius: 12px }
+.mx-rk { grid-area: rk; font-variation-settings: var(--narrow); font-weight: 800; font-size: 1.5rem; color: var(--ink2); text-align: center }
+.mx-board li:nth-child(-n+3) .mx-rk { color: var(--ink) }
+.mx-who { grid-area: who; display: flex; align-items: center; gap: 10px; min-width: 0; text-decoration: none }
+.mx-who img, .mx-nopfp { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--c, var(--ink)); object-fit: cover; background: var(--shell); display: grid; place-items: center }
+.mx-who > span { display: grid; min-width: 0 }
+.mx-who b, .mx-who small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mx-who small { color: var(--ink2); font-size: .85rem }
+.mx-who:hover b { text-decoration: underline }
+.mx-wallet { grid-area: wallet; justify-self: start; padding: 3px 8px; border-radius: 8px; border: 1px solid rgba(42, 11, 30, .35); background: transparent; color: var(--ink); font: inherit; font-size: .82rem; font-variant-numeric: tabular-nums; cursor: pointer }
+@media (max-width: 639px) { .mx-wallet { margin-left: 54px } }
+.mx-wallet:hover { background: var(--shell) }
+.mx-wallet.none { border-style: dashed; color: var(--ink2); cursor: default }
+.mx-score { grid-area: score; justify-self: end; text-decoration: none; font-variation-settings: var(--narrow); font-weight: 800; font-size: 1.9rem; line-height: 1; font-variant-numeric: tabular-nums }
+.mx-score small { font-size: .9rem; margin-left: 2px }
+.mx-score:hover { text-decoration: underline }
+.mx-empty { margin: 14px 0 0 }
 
-.mx-count { margin: -10px 0 18px; color: var(--gold); font-weight: 600; font-size: .95rem }
-.mx-tease .mx-enter { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap }
-.mx-enter input { flex: 1 1 240px; min-width: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: var(--fg); font: inherit; outline: none }
-.mx-enter input:focus { border-color: var(--pink2) }
-.mx-tease .mx-ok { color: #7CF2B0; font-weight: 600 }
-.mx-tease .mx-err { color: #FF8FA3 }
+/* The ladder: the dial's zones laid flat. */
+.mx-ladder { margin-top: 40px }
+.mx-ladder ol { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 6px }
+.mx-ladder li { display: grid; gap: 2px; padding: 10px 12px 12px; border-top: 8px solid var(--c); background: var(--shell); border-radius: 4px 4px 12px 12px }
+.mx-ladder li.me { background: var(--ivory); outline: 2px solid var(--ink) }
+.mx-ladder li b { font-size: .98rem }
+.mx-ladder li small { color: var(--ink2); font-size: .82rem }
+@media (max-width: 419px) { .mx-ladder li:last-child { grid-column: 1 / -1 } }
+.mx-how { margin-top: 14px }
+.mx-how summary { cursor: pointer; font-weight: 700 }
+.mx-how ul { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 4px }
 
-.mx-board { position: relative; margin-top: 34px; text-align: center }
-.mx-board h2 { font-family: var(--mx-display); font-weight: 400; text-transform: uppercase; letter-spacing: .04em; font-size: 1.9rem; margin: 0 }
-.mx-board > .mx-fine { margin: 4px 0 12px }
-.mx-board ol { list-style: none; margin: 0 auto; padding: 0; display: grid; gap: 6px; max-width: 680px; text-align: left; max-height: 620px; overflow-y: auto }
-.mx-board li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--c) }
-.mx-board li.me { background: color-mix(in srgb, var(--c) 16%, transparent) }
-.mx-board li:nth-child(-n+3) .mx-rk { color: var(--gold) }
-.mx-rk { width: 2.6em; font-family: var(--mx-display); font-size: 1.15rem; color: var(--fg3) }
-.mx-board img, .mx-nopfp { width: 40px; height: 40px; border-radius: 50%; flex: none; object-fit: cover; display: grid; place-items: center; background: linear-gradient(135deg, var(--pink), var(--purple)) }
-.mx-board li div { flex: 1; min-width: 0; display: grid }
-.mx-board li div b, .mx-board li div small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.mx-board li small { color: var(--fg3); font-size: .8rem }
-.mx-board li a { font-family: var(--mx-display); font-size: 1.3rem; color: var(--gold); text-decoration: none; white-space: nowrap }
-.mx-empty { color: var(--fg3); margin: 8px 0 0 }
+.mx-foot { margin-top: 44px; padding-top: 14px; border-top: 2px solid var(--ink); font-size: .85rem; color: var(--ink2) }
+.mx-foot p { margin: 0 0 4px }
+
+@media (prefers-reduced-motion: reduce) {
+  .mx-needle, .mx-cardimg img { transition: none }
+  .mx-needle-jitter, .mx-peak.on { animation: none }
+}
