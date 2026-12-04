@@ -1,6 +1,8 @@
 // Montra Maxi airdrop list as CSV, for the team only: send "Authorization: Bearer <MONTRAMAXI_SECRET or CRON_SECRET>".
-// Every verified poster, loudest first, with the wallet they tested with and their bag sizes.
+// Every verified poster, loudest first, with the wallet they tested with, their bag sizes and their $EARLY airdrop
+// weight (1x under 1M $EARLY, up to 5x at 30M; 0 with no wallet).
 import { createHash, timingSafeEqual } from "node:crypto";
+import { earlyDrop } from "../../../montramaxi/_lib/maxi";
 import { K, kvMany, storeOn, type Entry } from "../../../montramaxi/_lib/store";
 
 export const runtime = "nodejs";
@@ -25,12 +27,12 @@ export async function POST(req: Request) {
   const [order, all] = (await kvMany([["ZREVRANGE", K.board, 0, -1], ["HGETALL", K.entries]])) as [string[], string[]];
   const map = new Map<string, Entry>();
   for (let i = 0; i < all.length; i += 2) map.set(all[i], JSON.parse(all[i + 1]) as Entry);
-  const head = ["rank", "handle", "name", "db", "tier", "wallet", "moan", "montra", "early", "followers_self_reported", "post", "entered_utc"];
+  const head = ["rank", "handle", "name", "db", "tier", "wallet", "moan", "montra", "early", "followers_self_reported", "post", "entered_utc", "early_airdrop_x"];
   const lines = [head.join(",")];
   order.forEach((h, i) => {
     const e = map.get(h);
     if (!e) return;
-    lines.push([i + 1, e.r.h, e.r.n, e.r.s, e.r.t, e.w, Math.floor(e.moan), Math.floor(e.montra), Math.floor(e.early), e.xs ? "yes" : "", e.post, new Date(e.at * 1000).toISOString()].map(cell).join(","));
+    lines.push([i + 1, e.r.h, e.r.n, e.r.s, e.r.t, e.w, Math.floor(e.moan), Math.floor(e.montra), Math.floor(e.early), e.xs ? "yes" : "", e.post, new Date(e.at * 1000).toISOString(), e.w ? earlyDrop(e.early) : 0].map(cell).join(","));
   });
   return new Response(lines.join("\n") + "\n", {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="montra-maxi-entries-${new Date().toISOString().slice(0, 16).replace(":", "")}.csv"`, "Cache-Control": "no-store" },

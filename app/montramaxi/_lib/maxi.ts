@@ -20,6 +20,18 @@ export const BAGS_CAP = 30; // the other top-15 bags add up to this much
 /** The most a wallet can add: three large holder boosts, the trinity and full bags. */
 export const WALLET_MAX = HOLD.large * 3 + TRINITY_DB + BAGS_CAP;
 
+/** The $MOAN airdrop weight for $EARLY holders: a bigger $EARLY bag, a bigger share. Lowest first. Shown on the
+    result and written into the team's CSV; the team decides the actual drop. */
+export const EARLY_DROP = [
+  { min: 1_000_000, x: 1.5 },
+  { min: 5_000_000, x: 2 },
+  { min: 10_000_000, x: 3 },
+  { min: 20_000_000, x: 4 },
+  { min: 30_000_000, x: 5 },
+] as const;
+/** The airdrop weight for an $EARLY balance: 1× below 1M. */
+export const earlyDrop = (amount: number) => [...EARLY_DROP].reverse().find((s) => amount >= s.min)?.x ?? 1;
+
 /** 0 none · 1 small · 2 medium · 3 large */
 export type Level = 0 | 1 | 2 | 3;
 export const levelDb = (l: Level) => [0, DB.small, DB.medium, DB.large][l];

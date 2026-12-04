@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DIAL, DIAL_LABELS, DIAL_TICKS, DIAL_ZONES, dialAngle, dialArc, dialPoint } from "./_lib/dial";
 import {
-  BAGS_CAP, BASE_DB, DB, DIAL_MAX, EARLY, FOLLOWER_RANGES, HOLD, MOAN, MONTRA, TIERS, TRINITY_DB, VIBE_MAX, WALLET_MAX,
+  BAGS_CAP, BASE_DB, DB, DIAL_MAX, EARLY, EARLY_DROP, FOLLOWER_RANGES, HOLD, MOAN, MONTRA, TIERS, TRINITY_DB, VIBE_MAX, WALLET_MAX, earlyDrop,
   EXTRA_PICS, challengeText, cleanHandle, compact, montraLink, nextTier, picUrl, shareText, shortWallet, tierByKey, tierFor, type Part, type Pic, type Result, type TierKey,
 } from "./_lib/maxi";
 
@@ -79,6 +79,47 @@ function Leds({ value }: { value: number | null }) {
         <i key={i} className={value != null && value >= i * step + step / 2 ? "on" : ""} style={{ ["--c" as string]: tierFor(i * step + step / 2).color }} />
       ))}
     </div>
+  );
+}
+
+/** Each part of the reading gets a color, so the stacked bar and the list read together. */
+const PART_COLOR: Record<Part["key"], string> = {
+  base: "#5C2A47", vibe: "#A97C94", x: "#2F7FD0", montra: "#7A4DD8", early: "#D99A00", bags: "#F0661A", moan: "#FF4F9A", trinity: "#E11D2E",
+};
+
+/** "1M", "30M": $EARLY step labels. */
+const mil = (n: number) => `${n / 1_000_000}M`;
+
+/** Bigger $EARLY bag, bigger $MOAN airdrop: five steps that rise like a level meter, with yours lit. */
+function EarlyDrop({ early, wallet }: { early: number | null; wallet: boolean }) {
+  const x = early == null ? null : earlyDrop(early);
+  const next = early == null ? EARLY_DROP[0] : EARLY_DROP.find((s) => early < s.min) ?? null;
+  const top = EARLY_DROP[EARLY_DROP.length - 1].x;
+  return (
+    <section className="mx-drop" aria-labelledby="mx-drop-h">
+      <div className="mx-drop-copy">
+        <h2 id="mx-drop-h">Bigger $EARLY bag, bigger $MOAN airdrop</h2>
+        <p>Hold more $EARLY in the wallet you tested with and your share of any $MOAN airdrop goes up, step by step, to {top}× at 30M.</p>
+        <p className="mx-drop-you" role="status">
+          {!wallet || early == null ? "Test with your wallet to see which step you're on."
+            : x === 1 ? <>You hold <b>{compact(early)} $EARLY</b>: the base share. Hold {mil(EARLY_DROP[0].min)} for <b>{EARLY_DROP[0].x}×</b>.</>
+            : <>You hold <b>{compact(early)} $EARLY</b>: a <b>{x}×</b> share.{next ? <> Hold {mil(next.min)} for <b>{next.x}×</b>.</> : " That's the top step."}</>}
+        </p>
+        <a className="mx-btn primary" href={montraLink(EARLY)} target="_blank" rel="noopener noreferrer">Get $EARLY on Montra</a>
+      </div>
+      <ol className="mx-steps" aria-label="$EARLY airdrop steps">
+        {EARLY_DROP.map((s, i) => {
+          const on = x != null && x >= s.x, mine = x === s.x;
+          return (
+            <li key={s.min} className={`${on ? "on" : ""}${mine ? " mine" : ""}`} style={{ ["--h" as string]: `${28 + (i / (EARLY_DROP.length - 1)) * 72}%` }}>
+              <span className="mx-step-bar"><b>{s.x}×</b>{mine && <em>You</em>}</span>
+              <span className="mx-step-label">{mil(s.min)}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mx-fine mx-drop-fine">Shares are a guide for the team. Any airdrop is up to them and isn&apos;t promised.</p>
+    </section>
   );
 }
 
@@ -317,8 +358,9 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
 
       <div className="mx-stage">
       <section className="mx-hero">
-        <p className="mx-eyebrow"><i aria-hidden /> Live now · 24 hours only</p>
-        <h1>How loud do you moan for <span className="mx-hl">$MONTRA?</span></h1>
+        <p className="mx-eyebrow"><i aria-hidden /> On air for 24 hours</p>
+        {/* A crescendo: each line a notch louder (wider and heavier) than the last. */}
+        <h1 className="mx-cresc"><span className="c1">How loud do you </span><span className="c2">moan for </span><span className="c3">$MONTRA?</span></h1>
         <p className="mx-lead">Drop your X and your wallet. The meter reads your followers and your $MONTRA, $EARLY and $MOAN bags, then tells the timeline how loud you are.</p>
         <Sticker p={cat} className="mx-pic mx-pic-hero" />
       </section>
@@ -424,11 +466,14 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
           </div>
 
           <div className="mx-split">
-            <div className="mx-panel">
+            <div className="mx-panel mx-printout">
               <h2>Your reading</h2>
+              <div className="mx-stack" role="img" aria-label={`${res.result.s} dB, built from: ${res.parts.filter((p) => p.db).map((p) => `${p.label} ${p.db}`).join(", ")}`}>
+                {res.parts.filter((p) => p.db).map((p) => <i key={p.key} style={{ flexGrow: p.db, background: PART_COLOR[p.key] }} />)}
+              </div>
               <ul className="mx-parts">
                 {res.parts.filter((p) => p.db || ["x", "montra", "early", "moan"].includes(p.key)).map((p) => (
-                  <li key={p.key} className={p.db ? "" : "zero"}><span>{p.label}</span><b>+{p.db}</b></li>
+                  <li key={p.key} className={p.db ? "" : "zero"} style={{ ["--c" as string]: PART_COLOR[p.key] }}><span>{p.label}</span><b>+{p.db}</b></li>
                 ))}
                 <li className="total"><span>Total</span><b>{res.result.s} dB</b></li>
               </ul>
@@ -442,6 +487,8 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
               <button type="button" className="mx-btn" onClick={again}>Measure someone else</button>
             </div>
           </div>
+
+          <EarlyDrop early={res.wallet && res.holdings ? res.holdings.early : null} wallet={res.wallet} />
         </section>
       )}
 
