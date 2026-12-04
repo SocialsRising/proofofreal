@@ -12,6 +12,8 @@ const incubatorHeaders = [
 const apiHeaders = incubatorHeaders.map((h) => (h.key === "Content-Security-Policy" ? { ...h, value: "default-src 'none'; frame-ancestors 'none'" } : h));
 
 const nextConfig: NextConfig = {
+  // The Montra Maxi card reads its moan cats from disk, so ship them with that function.
+  outputFileTracingIncludes: { "/api/montramaxi/card": ["./public/montramaxi/*.jpg"] },
   // Olympus (the Kalos terminal) is parked: its code stays for a future aggregator, the page points to the airdrop copilot.
   async redirects() {
     return [{ source: "/incubator/olympus", destination: "/incubator/montra", permanent: false }];
