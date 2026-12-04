@@ -70,9 +70,10 @@ export const TIERS: Tier[] = [
   { key: "soft", min: 50, name: "Soft Moaner", emoji: "😮‍💨", line: "A gentle, respectable moan. The bags are warming up.", like: "a quiet office", color: "#7A4DD8" },
   { key: "asmr", min: 0, name: "ASMR Moaner", emoji: "🎧", line: "You moan for MONTRA in a whisper. Even your wallet can't hear you.", like: "a library whisper", color: "#2F7FD0" },
 ];
-/** The moan cats in public/montramaxi: one per tier (addict also has an uncropped "addict-full"), plus the mascot. */
-export type Pic = TierKey | "mascot";
-export const picUrl = (p: Pic | "addict-full") => `${PATH}/${p}.jpg`;
+/** The moan cats in public/montramaxi: one per tier, the mascot, and extras that only show up during the scan. */
+export const EXTRA_PICS = ["cyber", "nerd", "anime", "blonde"] as const;
+export type Pic = TierKey | "mascot" | (typeof EXTRA_PICS)[number];
+export const picUrl = (p: Pic) => `${PATH}/${p}.jpg`;
 
 export const tierFor = (db: number) => TIERS.find((t) => db >= t.min) ?? TIERS[TIERS.length - 1];
 export const tierByKey = (k: string) => TIERS.find((t) => t.key === k);

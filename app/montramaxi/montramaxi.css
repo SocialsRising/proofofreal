@@ -74,7 +74,6 @@
 @media (max-width: 979px) { .mx-stage .mx-device { margin-top: 14px } }
 @media (min-width: 980px) {
   .mx-pic-hero { display: block; --r: -4deg; width: clamp(190px, 19vw, 236px); height: auto; margin: 26px 0 0 6px }
-  .mx-pic-hero.tall { width: clamp(170px, 16vw, 200px) }
   .mx-pic-corner { display: none }
 }
 

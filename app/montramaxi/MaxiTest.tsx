@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DIAL, DIAL_LABELS, DIAL_TICKS, DIAL_ZONES, dialAngle, dialArc, dialPoint } from "./_lib/dial";
 import {
   BAGS_CAP, BASE_DB, DB, DIAL_MAX, EARLY, FOLLOWER_RANGES, HOLD, MOAN, MONTRA, TIERS, TRINITY_DB, VIBE_MAX, WALLET_MAX,
-  challengeText, cleanHandle, compact, montraLink, nextTier, picUrl, shareText, shortWallet, tierByKey, tierFor, type Part, type Pic, type Result, type TierKey,
+  EXTRA_PICS, challengeText, cleanHandle, compact, montraLink, nextTier, picUrl, shareText, shortWallet, tierByKey, tierFor, type Part, type Pic, type Result, type TierKey,
 } from "./_lib/maxi";
 
 type Score = {
@@ -29,19 +29,19 @@ type Line = { t: string; p: Pic };
 /** What the meter "does" while it scans: a fresh mix every run. */
 function scanLines(h: string, w: string): Line[] {
   const x = shuffle<Line>([
-    { t: `Reading @${h}'s replies at 3am`, p: "asmr" }, { t: `Counting how many times @${h} said gm`, p: "fulltime" },
-    { t: `Checking @${h}'s likes tab. Yikes`, p: "elite" }, { t: `Asking @${h}'s mutuals for a character reference`, p: "fulltime" },
+    { t: `Reading @${h}'s replies at 3am`, p: "asmr" }, { t: `Counting how many times @${h} said gm`, p: "anime" },
+    { t: `Checking @${h}'s likes tab. Yikes`, p: "elite" }, { t: `Asking @${h}'s mutuals for a character reference`, p: "nerd" },
     { t: `Scrolling @${h}'s timeline for moans`, p: "elite" }, { t: `Measuring @${h}'s ratio potential`, p: "addict" },
-    { t: `Replaying @${h}'s Spaces at 2x`, p: "asmr" }, { t: `Looking for @${h}'s finsta`, p: "fulltime" },
+    { t: `Replaying @${h}'s Spaces at 2x`, p: "cyber" }, { t: `Looking for @${h}'s finsta`, p: "blonde" },
   ]);
   const sw = w ? shortWallet(w) : "";
   const y = shuffle<Line>(w ? [
     { t: `Opening ${sw}'s bags (consensually)`, p: "soft" }, { t: `Sniffing ${sw} for $MOAN`, p: "mascot" },
     { t: `Weighing ${sw}'s $MONTRA stack`, p: "soft" }, { t: `Checking if ${sw} ever paper-handed`, p: "elite" },
-    { t: `Counting ${sw}'s $EARLY like a dragon counts gold`, p: "soft" }, { t: `Holding ${sw} up to the light`, p: "fulltime" },
+    { t: `Counting ${sw}'s $EARLY like a dragon counts gold`, p: "nerd" }, { t: `Holding ${sw} up to the light`, p: "cyber" },
   ] : [
     { t: "No wallet? Bold. Measuring raw vocal talent", p: "elite" }, { t: "Wallet-free moaning detected. Respect", p: "mascot" },
-    { t: "Skipping the bags, going by vibes", p: "asmr" },
+    { t: "Skipping the bags, going by vibes", p: "anime" },
   ]);
   return [x[0], y[0], x[1], y[1] ?? x[2], x[2]].filter(Boolean).map((l) => ({ ...l, t: `${l.t}…` }));
 }
@@ -51,23 +51,22 @@ function reactions(d: Score): Line[] {
   const out: Line[] = [];
   const f = d.followers, h = d.holdings;
   if (f != null) out.push(f >= 20_000 ? { t: pick([`${compact(f)} followers?! The timeline hears every moan 😳`, `${compact(f)} followers. You moan, CT listens`]), p: "elite" }
-    : f >= 1_000 ? { t: pick([`${compact(f)} followers. A respectable crowd`, `${compact(f)} followers. Your moans have an audience`]), p: "fulltime" }
+    : f >= 1_000 ? { t: pick([`${compact(f)} followers. A respectable crowd`, `${compact(f)} followers. Your moans have an audience`]), p: "blonde" }
     : { t: pick([`${compact(f)} followers. An intimate moan. We like it`, `${compact(f)} followers. Small room, big acoustics`]), p: "asmr" });
   if (h) {
     out.push(h.moan >= 100_000 ? { t: pick([`${compact(h.moan)} $MOAN detected. Oh my 🥵`, `${compact(h.moan)} $MOAN. Now that's a moan`]), p: "mascot" }
       : { t: pick(["0 $MOAN. The silence is deafening 🤐", "No $MOAN in here. Suspicious 🤨"]), p: "asmr" });
     if (h.montra >= 1_000) out.push({ t: pick([`${compact(h.montra)} $MONTRA. Certified loud`, `${compact(h.montra)} $MONTRA. The bags are moaning too`]), p: "soft" });
-    if (h.early >= 1_000_000) out.push({ t: pick([`${compact(h.early)} $EARLY. Early and loud`, `${compact(h.early)} $EARLY. You heard it here first`]), p: "fulltime" });
+    if (h.early >= 1_000_000) out.push({ t: pick([`${compact(h.early)} $EARLY. Early and loud`, `${compact(h.early)} $EARLY. You heard it here first`]), p: "nerd" });
     if (d.parts.some((p) => p.key === "trinity" && p.db)) out.push({ t: "Holy trinity unlocked: $MONTRA + $EARLY + $MOAN 🔔", p: "addict" });
   }
   return out.slice(0, 3);
 }
 
 /** A moan cat, slapped on like a sticker. Keyed by picture so each swap pops in. */
-function Sticker({ p, full, className }: { p: Pic; full?: boolean; className: string }) {
-  const tall = full && p === "addict";
-  const src = picUrl(tall ? "addict-full" : p);
-  return <img key={src} src={src} alt="" className={tall ? `${className} tall` : className} width={360} height={tall ? 480 : 360} decoding="async" />;
+function Sticker({ p, className }: { p: Pic; className: string }) {
+  const src = picUrl(p);
+  return <img key={src} src={src} alt="" className={className} width={360} height={360} decoding="async" />;
 }
 
 /** The meter's level bar: lit up to the reading, each segment in its zone's color. */
@@ -151,7 +150,7 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
   useEffect(() => { loadBoard(); }, []);
   // Warm the cache so the cats swap instantly during the scan.
   useEffect(() => {
-    const id = setTimeout(() => { for (const p of [...TIERS.map((t) => t.key), "addict-full"] as const) new Image().src = picUrl(p); }, 1200);
+    const id = setTimeout(() => { for (const p of [...TIERS.map((t) => t.key), ...EXTRA_PICS] as const) new Image().src = picUrl(p); }, 1200);
     return () => clearTimeout(id);
   }, []);
 
@@ -207,7 +206,7 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
     await sleep(Math.max(0, 900 - ((performance.now() - t0) % 950)));
     for (const line of reactions(d)) { if (!live()) return; say(line); await sleep(1050); }
     const left = 5200 - (performance.now() - t0);
-    if (left > 0) { say({ t: pick(["Final reading…", "Calibrating the needle…", "Turning it up to 11…", "Checking for clipping…"]), p: "mascot" }); await sleep(left); }
+    if (left > 0) { say({ t: pick(["Final reading…", "Calibrating the needle…", "Turning it up to 11…", "Checking for clipping…"]), p: pick<Pic>(["mascot", ...EXTRA_PICS]) }); await sleep(left); }
     if (!live()) return;
     setRes(d); setPhase("result");
     setStatus("");
@@ -321,7 +320,7 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
         <p className="mx-eyebrow"><i aria-hidden /> Live now · 24 hours only</p>
         <h1>How loud do you moan for <span className="mx-hl">$MONTRA?</span></h1>
         <p className="mx-lead">Drop your X and your wallet. The meter reads your followers and your $MONTRA, $EARLY and $MOAN bags, then tells the timeline how loud you are.</p>
-        <Sticker p={cat} full className="mx-pic mx-pic-hero" />
+        <Sticker p={cat} className="mx-pic mx-pic-hero" />
       </section>
 
       <section className={`mx-device is-${phase}`} ref={device} aria-label="Moan meter">
