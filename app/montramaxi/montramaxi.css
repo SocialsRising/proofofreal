@@ -170,9 +170,8 @@
 .mx-enter { border: 2px solid var(--ink) }
 .mx-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px }
 .mx-row input { flex: 1 1 220px; border-color: var(--ink) }
-.mx-challenge .mx-row { margin: 8px 0 0 }
 
-.mx-split { display: grid; gap: 16px }
+.mx-split { display: grid; gap: 16px; align-items: start }
 @media (min-width: 700px) { .mx-split { grid-template-columns: 1fr 1fr } }
 .mx-parts { list-style: none; margin: 8px 0 14px; padding: 0 }
 .mx-parts li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(42, 11, 30, .18) }
@@ -342,8 +341,6 @@
 .mx-enter .mx-btn.primary:hover:not(:disabled) { background: #FF94C4 }
 .mx-enter :focus-visible { outline-color: var(--amber) }
 
-/* The challenge is a side quest: a dashed outline, no shadow. */
-.mx-panel.mx-challenge { background: transparent; box-shadow: none; border-style: dashed }
 
 /* Your reading prints out of the meter: a paper slip with a torn bottom edge. */
 .mx-panel.mx-printout { position: relative; margin-bottom: 12px; border-radius: 20px 20px 0 0; border-bottom: 0; box-shadow: 6px 0 0 var(--ink) }
@@ -397,3 +394,13 @@
   .mx-needle-jitter, .mx-peak.on, .mx-pic, .mx-ticker > div, .mx-eyebrow i, .mx-cresc .c3 { animation: none }
   .mx-ladder li, .mx-cardimg, .mx-leds i { transition: none }
 }
+
+/* Your spot on the board, the moment the reading lands: the rank in the meter's amber. */
+.mx-rank { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 244, 228, .15) }
+.mx-rank b { color: var(--amber); font-variation-settings: var(--narrow); font-weight: 800; font-size: 3rem; line-height: .9; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(255, 178, 26, .45) }
+.mx-rank span { color: #E9CFDC; font-weight: 600 }
+/* Posted (claimed) marks on the board. */
+.mx-claimed-key { color: #1E9E5A; font-weight: 900 }
+/* Disabled buttons read as "not yet", not as a smudge. */
+.mx-btn:disabled, .mx-btn.primary:disabled { opacity: 1; background: transparent; color: var(--ink2); border-style: dashed; box-shadow: none }
+.mx-enter .mx-btn.primary:disabled { background: transparent; color: #A97C94; border-color: #7A4A63 }

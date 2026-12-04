@@ -8,7 +8,7 @@ import { createPublicClient, erc20Abi, formatUnits, http, isAddress } from "viem
 import { elysium } from "../../../launchpad/_lib/chains";
 import { EARLY, MONTRA, MOAN, PATH, SITE, bagLevel, cleanHandle, earlyLevel, levelDb, moanLevel, montraLevel, score, tierFor, topPercent, xLevel, type Bag, type Level, type Result } from "../../../montramaxi/_lib/maxi";
 import { randomBytes } from "node:crypto";
-import { K, PENDING_TTL, SHORT_TTL, kvMany, storeOn, type Pending } from "../../../montramaxi/_lib/store";
+import { K, PENDING_TTL, SHORT_TTL, boardScore, kv, kvMany, storeOn, type Entry, type Pending } from "../../../montramaxi/_lib/store";
 import { sign } from "../../../montramaxi/_lib/sign";
 
 export const runtime = "nodejs";
@@ -77,6 +77,27 @@ const B62 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 /** 7 random base-62 characters for a short share link. */
 const shortId = () => Array.from(randomBytes(7), (b) => B62[b % 62]).join("");
 
+/** Everyone who takes the test goes on the board with their latest reading, so they see their rank right away. Posting
+    (the enter route) is what claims the airdrop. A wallet already on the board under another handle stays theirs: this
+    entry shows without it. A post already verified carries over to the new reading. */
+async function joinBoard(p: Pending) {
+  const h = p.r.h.toLowerCase();
+  let w = p.w;
+  if (w) {
+    const got = await kv<string | null>("SET", K.wallet(w), h, "NX");
+    if (got !== "OK" && (await kv<string | null>("GET", K.wallet(w))) !== h) w = "";
+  }
+  const oldRaw = await kv<string | null>("HGET", K.entries, h);
+  const old = oldRaw ? (JSON.parse(oldRaw) as Entry) : null;
+  const at = Math.floor(Date.now() / 1000);
+  const entry: Entry = { ...p, w, post: old?.post ?? "", at };
+  const cmds: (string | number)[][] = [["HSET", K.entries, h, JSON.stringify(entry)], ["ZADD", K.board, boardScore(p.r.s, at), h]];
+  if (old?.w && old.w !== w) cmds.push(["EVAL", "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end return 0", 1, K.wallet(old.w), h]);
+  cmds.push(["ZREVRANK", K.board, h], ["ZCARD", K.board]);
+  const out = (await kvMany(cmds))!;
+  return { rank: Number(out[out.length - 2]) + 1, total: Number(out[out.length - 1]), posted: !!entry.post };
+}
+
 // POST so the wallet address never sits in a URL or a log line.
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { x?: unknown; w?: unknown; fr?: unknown };
@@ -111,8 +132,10 @@ export async function POST(req: Request) {
   const pending: Pending = { r: result, w: w.toLowerCase(), xs: !x, montra: bal?.montra ?? 0, early: bal?.early ?? 0, moan: bal?.moan ?? 0 };
   const id = shortId();
   const saved = r ? await kvMany([["SET", K.pending(result.h), JSON.stringify(pending), "EX", PENDING_TTL], ["SET", K.short(id), r, "EX", SHORT_TTL]]).catch(() => null) : null;
+  const spot = r ? await joinBoard(pending).catch(() => null) : null;
   return NextResponse.json({
-    result, r, parts, wallet: !!w, board: storeOn(), holdings: bal, followers: x?.followers ?? null, xFound: !!x,
+    result, r, parts, wallet: !!w, board: storeOn(), rank: spot?.rank ?? null, total: spot?.total ?? null, posted: spot?.posted ?? false,
+    holdings: bal, followers: x?.followers ?? null, xFound: !!x,
     shareUrl: saved ? `${SITE}${PATH}/${id}` : r ? `${SITE}${PATH}?r=${r}` : `${SITE}${PATH}`,
   }, { headers: { "Cache-Control": "private, no-store" } });
 }

@@ -134,10 +134,9 @@ function Personal({ r }: { r: Result }) {
       <img src={backdrop(t.color, RINGS[t.key] ?? 3)} width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }} alt="" />
       <Face src={face} color={t.color} fallback="😮‍💨" />
       <Badge text={`${t.name} ${t.emoji}`} color={t.color} />
-      <div style={{ display: "flex", position: "absolute", left: 560, right: 56, top: 60, flexDirection: "column" }}>
+      <div style={{ display: "flex", position: "absolute", left: 560, right: 56, top: 78, flexDirection: "column" }}>
         <div style={{ display: "flex", fontFamily: "Wide", fontSize: nameSize(r.n), lineHeight: 1.05, color: C.ink, whiteSpace: "nowrap", overflow: "hidden" }}>{r.n}</div>
-        <div style={{ display: "flex", marginTop: 6, fontSize: 28, color: C.ink2 }}>{`@${r.h} moans for $MONTRA at`}</div>
-        <div style={{ display: "flex", marginTop: 22 }}><Screen readout={String(r.s)} note={r.q ? `TOP ${r.q}%` : null} db={r.s} size={190} /></div>
+        <div style={{ display: "flex", marginTop: 28 }}><Screen readout={String(r.s)} note={r.q ? `TOP ${r.q}%` : null} db={r.s} size={190} /></div>
         <div style={{ display: "flex", marginTop: 22, fontSize: 32, color: C.ink }}>{`As loud as ${t.like}`}</div>
       </div>
       <Band />
@@ -169,7 +168,7 @@ export async function GET(req: Request) {
   const t = r ? tierByKey(r.t)! : null;
   const wide = `MONTRA MAXI TEST ${r ? `${r.n} ${t!.name}` : "$MONTRA? MOAN 4"}`;
   const narrow = "0123456789?%dBTOPYURX+AGS How loud do you";
-  const body = `Test yours at proofofreal.app/montramaxi ${r ? `@${r.h} moans for $MONTRA at As loud as ${t!.like}` : "moan for"}`;
+  const body = `Test yours at proofofreal.app/montramaxi ${r ? `As loud as ${t!.like}` : "moan for"}`;
   const [w, n, b, cat] = await Promise.all([
     font("wdth,wght@125,900", wide), font("wdth,wght@62.5,800", narrow), font("wght@600", body), r ? Promise.resolve(null) : pic("mascot"),
   ]);

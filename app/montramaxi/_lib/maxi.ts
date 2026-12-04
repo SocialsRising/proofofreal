@@ -127,11 +127,6 @@ export function shareText(r: { s: number; t: TierKey; q?: number }) {
   ].join("\n\n");
 }
 
-/** A friend challenge post. */
-export function challengeText(r: { s: number }, friend: string, url: string) {
-  return `@${friend} I $MOAN at ${r.s} dB for $MONTRA. Bet you can't out-moan me 😤\n\n${url}`;
-}
-
 /** Normalizes @handle, x.com/handle or twitter.com/handle. */
 export function cleanHandle(raw: string) {
   const s = raw.trim().replace(/^https?:\/\/(www\.|mobile\.)?(x|twitter)\.com\//i, "").replace(/^@/, "").split(/[/?#\s]/)[0];

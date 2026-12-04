@@ -1,16 +1,16 @@
 "use client";
 /* Montra Maxi Test: "How loud do you moan for $MONTRA?" Enter an X handle (and a wallet for bag boosts); the moan meter
    scans for ~5 seconds with running commentary, then the needle swings to your level in dB. You get a title, a card
-   to post, a spot on the board and a friend challenge. */
+   to post and a spot on the board right away; posting it (and pasting the link) claims the airdrop. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DIAL, DIAL_LABELS, DIAL_TICKS, DIAL_ZONES, dialAngle, dialArc, dialPoint } from "./_lib/dial";
 import {
   BAGS_CAP, BASE_DB, DB, DIAL_MAX, EARLY, EARLY_DROP, FOLLOWER_RANGES, HOLD, MOAN, MONTRA, TIERS, TRINITY_DB, VIBE_MAX, WALLET_MAX, earlyDrop,
-  EXTRA_PICS, challengeText, cleanHandle, compact, montraLink, nextTier, picUrl, shareText, shortWallet, tierByKey, tierFor, type Part, type Pic, type Result, type TierKey,
+  EXTRA_PICS, cleanHandle, compact, montraLink, nextTier, picUrl, shareText, shortWallet, tierByKey, tierFor, type Part, type Pic, type Result, type TierKey,
 } from "./_lib/maxi";
 
 type Score = {
-  result: Result; r: string | null; parts: Part[]; wallet: boolean; board?: boolean; followers: number | null; xFound: boolean; shareUrl: string;
+  result: Result; r: string | null; parts: Part[]; wallet: boolean; board?: boolean; rank?: number | null; total?: number | null; posted?: boolean; followers: number | null; xFound: boolean; shareUrl: string;
   holdings: { montra: number; early: number; moan: number; bags: { symbol: string; address: string; amount: number; db: number }[] } | null;
 };
 type Board = { enabled: boolean; rows: { h: string; n: string; a: string; s: number; t: TierKey; post: string; w: string }[]; total: number; tests: number };
@@ -181,8 +181,8 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
   const [postUrl, setPostUrl] = useState("");
   const [entering, setEntering] = useState(false);
   const [entry, setEntry] = useState<{ ok: boolean; text: string } | null>(null);
-  const [friend, setFriend] = useState("");
   const [posted, setPosted] = useState(false);
+  const [claimed, setClaimed] = useState(false);
   const cardBlob = useRef<Blob | null>(null);
   const runId = useRef(0);
   const device = useRef<HTMLElement>(null);
@@ -249,7 +249,8 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
     const left = 5200 - (performance.now() - t0);
     if (left > 0) { say({ t: pick(["Final reading…", "Calibrating the needle…", "Turning it up to 11…", "Checking for clipping…"]), p: pick<Pic>(["mascot", ...EXTRA_PICS]) }); await sleep(left); }
     if (!live()) return;
-    setRes(d); setPhase("result");
+    setRes(d); setPhase("result"); setClaimed(!!d.posted);
+    if (d.rank) loadBoard();
     setStatus("");
   }
 
@@ -261,7 +262,8 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
       const r = await fetch("/api/montramaxi/enter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ x: res.result.h, url: postUrl.trim() }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error ?? "Something went wrong. Try again.");
-      setEntry({ ok: true, text: `You're on the board at #${d.rank} of ${d.total}.${d.wallet ? "" : " Test again with your wallet to be in the running for the airdrop."}` });
+      setClaimed(true);
+      setEntry({ ok: true, text: d.wallet ? `Claimed. You're in the $MOAN airdrop at #${d.rank} of ${d.total}.` : "Post verified, but there's no wallet on this reading. Test again with your wallet, then paste the link again." });
       loadBoard();
     } catch (err) { setEntry({ ok: false, text: (err as Error).message }); }
     setEntering(false);
@@ -271,7 +273,6 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
   const next = res ? nextTier(res.result.s) : null;
   const text = res ? shareText(res.result) : "";
   const card = res?.r ? `/api/montramaxi/card?r=${encodeURIComponent(res.r)}` : null;
-  const friendHandle = cleanHandle(friend);
 
   // Cheapest ways to get louder, from what the wallet holds now.
   const louder = useMemo(() => {
@@ -440,11 +441,14 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
 
           {res.board ? (
             <form className="mx-panel mx-enter" onSubmit={enter}>
-              <h2>Get on the board 👀</h2>
-              <p>Post your result, then paste the link to your post here. Word is the loudest moaners on the board could catch a $MOAN airdrop.{res.wallet ? "" : " Test with your wallet to be in the running."}</p>
+              {res.rank ? <p className="mx-rank"><b>#{res.rank}</b> <span>of {res.total?.toLocaleString("en-US")} on the board</span></p> : null}
+              <h2>{claimed ? "Airdrop spot claimed ✅" : "Post it to claim your airdrop"}</h2>
+              <p>{claimed
+                ? "Your post is verified. Test again any time: your spot moves with your latest reading."
+                : <>You&apos;re on the board, but only people who post their result are in the $MOAN airdrop. Post it, then paste the link to your post here.{res.wallet ? "" : " Test with your wallet too, or there's nowhere to send it."}</>}</p>
               <div className="mx-row">
                 <input value={postUrl} onChange={(e) => setPostUrl(e.target.value)} placeholder="https://x.com/you/status/…" autoComplete="off" spellCheck={false} inputMode="url" aria-label="Link to your post" />
-                <button className="mx-btn primary" type="submit" disabled={entering || !postUrl.trim()}>{entering ? "Checking…" : "Add me"}</button>
+                <button className="mx-btn primary" type="submit" disabled={entering || !postUrl.trim()}>{entering ? "Checking…" : claimed ? "Update post" : "Claim"}</button>
               </div>
               {entry && <p className={entry.ok ? "mx-ok" : "mx-err"} role="status">{entry.text}</p>}
               <p className="mx-fine">The board shows your X, score and wallet.</p>
@@ -455,14 +459,6 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
               <p>Word is the loudest moaners who post their result could catch one. Post it, tag your friends, keep your wallet loaded.</p>
             </div>
           )}
-
-          <form className="mx-panel mx-challenge" onSubmit={(e) => { e.preventDefault(); if (friendHandle) window.open(`https://x.com/intent/post?text=${encodeURIComponent(challengeText(res.result, friendHandle, "https://proofofreal.app/montramaxi"))}`, "_blank", "noopener,noreferrer"); }}>
-            <h2>Call out a friend 😤</h2>
-            <div className="mx-row">
-              <input value={friend} onChange={(e) => setFriend(e.target.value)} placeholder="@friend" autoComplete="off" autoCapitalize="none" spellCheck={false} aria-label="Friend's X handle" />
-              <button className="mx-btn primary" type="submit" disabled={!friendHandle}>Challenge on X</button>
-            </div>
-          </form>
           </div>
 
           <div className="mx-split">
@@ -496,7 +492,7 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
         <section className="mx-board" aria-labelledby="mx-board-h">
           <div className="mx-board-head">
             <h2 id="mx-board-h">Loudest moaners</h2>
-            <p>{board.total.toLocaleString("en-US")} on the board. Verified posts only.</p>
+            <p>{board.total.toLocaleString("en-US")} on the board. <span className="mx-claimed-key">✓</span> posted and in the airdrop.</p>
           </div>
           {board.rows.length ? (
             <ol>
@@ -508,10 +504,10 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
                     <span className="mx-rk">{i + 1}</span>
                     <a className="mx-who" href={`https://x.com/${b.h}`} target="_blank" rel="noopener noreferrer">
                       {b.a ? <img src={pfp(b.a)} alt="" width={44} height={44} loading="lazy" /> : <span className="mx-nopfp" aria-hidden>😮‍💨</span>}
-                      <span><b>{b.n}</b><small>@{b.h}, {t?.name}</small></span>
+                      <span><b>{b.n}{b.post ? <span className="mx-claimed-key" title="Posted: in the airdrop"> ✓</span> : null}</b><small>@{b.h}, {t?.name}</small></span>
                     </a>
                     {b.w ? <button type="button" className="mx-wallet" onClick={() => copy(b.w, b.w)} title={`Copy ${b.w}`}>{copied === b.w ? "Copied" : shortWallet(b.w)}</button> : <span className="mx-wallet none">No wallet</span>}
-                    <a className="mx-score" href={b.post} target="_blank" rel="noopener noreferrer" title="See the post">{b.s}<small>dB</small></a>
+                    {b.post ? <a className="mx-score" href={b.post} target="_blank" rel="noopener noreferrer" title="See the post">{b.s}<small>dB</small></a> : <span className="mx-score">{b.s}<small>dB</small></span>}
                   </li>
                 );
               })}
