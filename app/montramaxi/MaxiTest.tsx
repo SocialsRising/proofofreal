@@ -2,14 +2,16 @@
 /* Montra Maxi Test: "How loud do you MOAN for MONTRA?" Enter an X handle (and a wallet for bag boosts), get a moan level
    in dB, a title and a card to post. The link in the post shows the person's own card on X. */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BAGS_CAP, BASE_DB, DB, EARLY, FOLLOWER_RANGES, MONTRA, TIERS, VIBE_MAX, cleanHandle, montraLink, nextTier, shareText, tierByKey, tierFor, type Part, type Result, type TierKey } from "./_lib/maxi";
+import { BAGS_CAP, BASE_DB, DB, EARLY, FOLLOWER_RANGES, MOAN, MONTRA, TIERS, VIBE_MAX, cleanHandle, montraLink, nextTier, shareText, tierByKey, tierFor, type Part, type Result, type TierKey } from "./_lib/maxi";
 
 type Score = {
-  result: Result; r: string | null; parts: Part[]; wallet: boolean; followers: number | null; xFound: boolean; shareUrl: string;
-  holdings: { montra: number; early: number; bags: { symbol: string; address: string; amount: number; db: number }[] } | null;
+  result: Result; r: string | null; parts: Part[]; wallet: boolean; board?: boolean; followers: number | null; xFound: boolean; shareUrl: string;
+  holdings: { montra: number; early: number; moan: number; bags: { symbol: string; address: string; amount: number; db: number }[] } | null;
 };
 const LOADING = ["Calibrating the moan-o-meter…", "Counting your followers…", "Sniffing your bags…", "Measuring decibels…", "Asking Elysium to listen closely…"];
 const isWallet = (s: string) => /^0x[0-9a-fA-F]{40}$/.test(s.trim());
+type Board = { enabled: boolean; rows: { h: string; n: string; a: string; s: number; t: TierKey; post: string }[]; total: number; tests: number };
+const pfpSmall = (a: string) => `https://pbs.twimg.com/profile_images/${a.replace("_400x400.", "_normal.")}`;
 
 function Eq({ n = 28 }: { n?: number }) {
   return <div className="mx-eq" aria-hidden>{Array.from({ length: n }, (_, i) => <i key={i} style={{ animationDelay: `${(i * 137) % 900}ms`, animationDuration: `${700 + ((i * 53) % 500)}ms` }} />)}</div>;
@@ -25,7 +27,29 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
   const [shown, setShown] = useState(0);
   const [cardOk, setCardOk] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [board, setBoard] = useState<Board | null>(null);
+  const [postUrl, setPostUrl] = useState("");
+  const [entering, setEntering] = useState(false);
+  const [entry, setEntry] = useState<{ ok: boolean; text: string } | null>(null);
   const top = useRef<HTMLDivElement>(null);
+
+  const loadBoard = () => fetch("/api/montramaxi/board", { cache: "no-store" }).then((r) => r.json()).then((d: Board) => setBoard(d)).catch(() => null);
+  useEffect(() => { loadBoard(); }, []);
+
+  // Board entry: the post must be by this X account and mention the test or $MOAN.
+  async function enter(e: React.FormEvent) {
+    e.preventDefault();
+    if (!res) return;
+    setEntering(true); setEntry(null);
+    try {
+      const r = await fetch("/api/montramaxi/enter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ x: res.result.h, url: postUrl.trim() }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error ?? "Something went wrong. Try again.");
+      setEntry({ ok: true, text: `You're on the board: #${d.rank} of ${d.total}.${d.wallet ? " Your wallet is on the $MOAN airdrop list." : " To make the airdrop list, retake the test with your wallet, post again and paste that link."}` });
+      loadBoard();
+    } catch (err) { setEntry({ ok: false, text: (err as Error).message }); }
+    setEntering(false);
+  }
 
   useEffect(() => {
     if (phase !== "loading") return;
@@ -48,7 +72,7 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
     const h = cleanHandle(handle);
     if (!h) return setErr("Enter your X handle, like @mememaxxers.");
     if (wallet.trim() && !isWallet(wallet)) return setErr("That wallet address doesn't look right (0x… 40 characters).");
-    setPhase("loading"); setLine(0); setCardOk(false); setCopied(false);
+    setPhase("loading"); setLine(0); setCardOk(false); setCopied(false); setEntry(null); setPostUrl("");
     try {
       const r = await fetch("/api/montramaxi/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ x: h, w: wallet.trim() || undefined, fr }) });
       const d = await r.json();
@@ -69,8 +93,10 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
     if (!res) return [];
     const out: { text: string; db: number; href?: string }[] = [];
     const h = res.holdings;
-    if (!res.wallet) out.push({ text: "Add your wallet: your $MONTRA, $EARLY and top Montra bags count", db: DB.large * 2 + BAGS_CAP });
+    if (!res.wallet) out.push({ text: "Add your wallet: your $MOAN, $MONTRA, $EARLY and top Montra bags count", db: DB.large * 3 + BAGS_CAP });
     else {
+      const mo = h?.moan ?? 0;
+      if (mo < 10_000_000) out.push({ text: mo < 100_000 ? "Hold 100K $MOAN" : mo < 1_000_000 ? "Hold 1M $MOAN" : "Hold 10M $MOAN", db: mo < 100_000 ? DB.small : mo < 1_000_000 ? DB.medium - DB.small : DB.large - DB.medium, href: montraLink(MOAN) });
       if ((h?.montra ?? 0) < 1_000) out.push({ text: "Hold 1K $MONTRA", db: DB.medium, href: montraLink(MONTRA) });
       else if ((h?.montra ?? 0) < 10_000) out.push({ text: "Hold 10K $MONTRA", db: DB.large - DB.medium, href: montraLink(MONTRA) });
       if ((h?.early ?? 0) < 1_000_000) out.push({ text: "Hold 1M $EARLY", db: DB.medium, href: montraLink(EARLY) });
@@ -118,6 +144,7 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
           <Eq />
           <h1>How loud do you <span className="pink">MOAN</span> for <span className="gold">MONTRA</span>?</h1>
           <p className="mx-lead">Your X + your bags → your moan level in decibels. From ASMR Moaner to Moaner Addict. 10 seconds, free, read-only.</p>
+          {board?.enabled && board.tests > 0 && <p className="mx-count">🔊 {board.tests.toLocaleString("en-US")} moans measured so far</p>}
 
           {phase === "loading" ? (
             <div className="mx-loading" role="status"><Eq n={14} /><span>{LOADING[line]}</span></div>
@@ -134,12 +161,12 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
                 <input value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="@yourhandle" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={60} />
               </label>
               <label>
-                <span>Your Elysium wallet <em>optional · up to +80 dB</em></span>
+                <span>Your Elysium wallet <em>optional · up to +{DB.large * 3 + BAGS_CAP} dB</em></span>
                 <input className="mono" value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder="0x…" autoComplete="off" spellCheck={false} maxLength={42} />
               </label>
               <button className="mx-go" type="submit">Measure my moan 🔊</button>
               {err && <p className="mx-err">{err}</p>}
-              <p className="mx-fine">Read-only: we never ask you to sign or connect. Your wallet stays out of your share link.</p>
+              <p className="mx-fine">Read-only: we never ask you to sign or connect. Your wallet stays out of your share link and off the public board.</p>
             </form>
           )}
         </section>
@@ -167,10 +194,22 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
           </div>
           <pre className="mx-post">{text}</pre>
 
-          <div className="mx-tease">
-            <b>👀 Psst, $MOAN airdrop?</b>
-            <span>Word is the loudest moaners who post their result could catch a $MOAN airdrop. Post it, tag your friends, keep your wallet loaded.</span>
-          </div>
+          {res.board ? (
+            <form className="mx-tease" onSubmit={enter}>
+              <b>👀 Psst, $MOAN airdrop?</b>
+              <span>Word is the loudest moaners who post their result could catch one. Post it, then paste your post link here to get on the Loudest Moaners board{res.wallet ? "" : " (test with your wallet to make the airdrop list)"}.</span>
+              <div className="mx-enter">
+                <input value={postUrl} onChange={(e) => setPostUrl(e.target.value)} placeholder="https://x.com/you/status/…" autoComplete="off" spellCheck={false} inputMode="url" />
+                <button className="mx-btn" type="submit" disabled={entering || !postUrl.trim()}>{entering ? "Checking…" : "Lock it in"}</button>
+              </div>
+              {entry && <span className={entry.ok ? "mx-ok" : "mx-err"}>{entry.text}</span>}
+            </form>
+          ) : (
+            <div className="mx-tease">
+              <b>👀 Psst, $MOAN airdrop?</b>
+              <span>Word is the loudest moaners who post their result could catch a $MOAN airdrop. Post it, tag your friends, keep your wallet loaded.</span>
+            </div>
+          )}
 
           <div className="mx-grid">
             <div className="mx-card">
@@ -197,6 +236,28 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
         </section>
       )}
 
+      {board?.enabled && (
+        <section className="mx-board">
+          <h2>Loudest Moaners 🔊</h2>
+          <p className="mx-fine">Verified posts only · {board.total.toLocaleString("en-US")} on the board</p>
+          {board.rows.length ? (
+            <ol>
+              {board.rows.map((b, i) => {
+                const t = tierByKey(b.t);
+                return (
+                  <li key={b.h} className={res?.result.h.toLowerCase() === b.h.toLowerCase() ? "me" : ""} style={{ ["--c" as string]: t?.color }}>
+                    <span className="mx-rk">#{i + 1}</span>
+                    {b.a ? <img src={pfpSmall(b.a)} alt="" width={40} height={40} loading="lazy" /> : <span className="mx-nopfp">😮‍💨</span>}
+                    <div><b>{b.n}</b><small>@{b.h} · {t?.name} {t?.emoji}</small></div>
+                    <a href={b.post} target="_blank" rel="noopener noreferrer" title="See the post">{b.s} dB</a>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : <p className="mx-empty">No one&apos;s on the board yet. Post your moan and be first.</p>}
+        </section>
+      )}
+
       <section className="mx-ladder">
         <h2>The moan ladder</h2>
         <ol>
@@ -216,6 +277,7 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
           <ul>
             <li>Everyone starts at {BASE_DB} dB, plus a 0–{VIBE_MAX} dB vibe check.</li>
             <li>X followers: 1K+ <b>+{DB.small}</b>, 10K+ <b>+{DB.medium}</b>, 20K+ <b>+{DB.large}</b>.</li>
+            <li>$MOAN: 100K+ <b>+{DB.small}</b>, 1M+ <b>+{DB.medium}</b>, 10M+ <b>+{DB.large}</b>.</li>
             <li>$MONTRA: 1K+ <b>+{DB.medium}</b>, 10K+ <b>+{DB.large}</b>. $EARLY: 1M+ <b>+{DB.medium}</b>, 10M+ <b>+{DB.large}</b>.</li>
             <li>Each other top-15 Montra token (by market cap): 10K+ <b>+{DB.small}</b>, 100K+ <b>+{DB.medium}</b>, up to <b>+{BAGS_CAP}</b>.</li>
           </ul>

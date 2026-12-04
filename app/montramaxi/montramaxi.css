@@ -104,3 +104,25 @@
 .mx-how b { color: var(--gold) }
 
 .mx-foot { position: relative; display: grid; gap: 4px; text-align: center; margin-top: 34px; color: var(--fg3); font-size: .8rem }
+
+.mx-count { margin: -10px 0 18px; color: var(--gold); font-weight: 600; font-size: .95rem }
+.mx-tease .mx-enter { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap }
+.mx-enter input { flex: 1 1 240px; min-width: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: var(--fg); font: inherit; outline: none }
+.mx-enter input:focus { border-color: var(--pink2) }
+.mx-tease .mx-ok { color: #7CF2B0; font-weight: 600 }
+.mx-tease .mx-err { color: #FF8FA3 }
+
+.mx-board { position: relative; margin-top: 34px; text-align: center }
+.mx-board h2 { font-family: var(--mx-display); font-weight: 400; text-transform: uppercase; letter-spacing: .04em; font-size: 1.9rem; margin: 0 }
+.mx-board > .mx-fine { margin: 4px 0 12px }
+.mx-board ol { list-style: none; margin: 0 auto; padding: 0; display: grid; gap: 6px; max-width: 680px; text-align: left; max-height: 620px; overflow-y: auto }
+.mx-board li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--c) }
+.mx-board li.me { background: color-mix(in srgb, var(--c) 16%, transparent) }
+.mx-board li:nth-child(-n+3) .mx-rk { color: var(--gold) }
+.mx-rk { width: 2.6em; font-family: var(--mx-display); font-size: 1.15rem; color: var(--fg3) }
+.mx-board img, .mx-nopfp { width: 40px; height: 40px; border-radius: 50%; flex: none; object-fit: cover; display: grid; place-items: center; background: linear-gradient(135deg, var(--pink), var(--purple)) }
+.mx-board li div { flex: 1; min-width: 0; display: grid }
+.mx-board li div b, .mx-board li div small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mx-board li small { color: var(--fg3); font-size: .8rem }
+.mx-board li a { font-family: var(--mx-display); font-size: 1.3rem; color: var(--gold); text-decoration: none; white-space: nowrap }
+.mx-empty { color: var(--fg3); margin: 8px 0 0 }

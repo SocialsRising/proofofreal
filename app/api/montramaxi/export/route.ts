@@ -1,0 +1,38 @@
+// Montra Maxi airdrop list as CSV, for the team only: send "Authorization: Bearer <MONTRAMAXI_SECRET or CRON_SECRET>".
+// Every verified poster, loudest first, with the wallet they tested with and their bag sizes.
+import { createHash, timingSafeEqual } from "node:crypto";
+import { K, kvMany, storeOn, type Entry } from "../../../montramaxi/_lib/store";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+function authorized(req: Request) {
+  const want = process.env.MONTRAMAXI_SECRET || process.env.CRON_SECRET || "";
+  const got = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!want || !got) return false;
+  const a = createHash("sha256").update(got).digest(), b = createHash("sha256").update(want).digest();
+  return timingSafeEqual(a, b);
+}
+
+const cell = (v: string | number) => {
+  const s = String(v);
+  return /^[=+\-@]/.test(s) ? `'${s}` : /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+export async function POST(req: Request) {
+  if (!authorized(req)) return new Response("Wrong key.", { status: 401 });
+  if (!storeOn()) return new Response("The board store isn't connected.", { status: 503 });
+  const [order, all] = (await kvMany([["ZREVRANGE", K.board, 0, -1], ["HGETALL", K.entries]])) as [string[], string[]];
+  const map = new Map<string, Entry>();
+  for (let i = 0; i < all.length; i += 2) map.set(all[i], JSON.parse(all[i + 1]) as Entry);
+  const head = ["rank", "handle", "name", "db", "tier", "wallet", "moan", "montra", "early", "followers_self_reported", "post", "entered_utc"];
+  const lines = [head.join(",")];
+  order.forEach((h, i) => {
+    const e = map.get(h);
+    if (!e) return;
+    lines.push([i + 1, e.r.h, e.r.n, e.r.s, e.r.t, e.w, Math.floor(e.moan), Math.floor(e.montra), Math.floor(e.early), e.xs ? "yes" : "", e.post, new Date(e.at * 1000).toISOString()].map(cell).join(","));
+  });
+  return new Response(lines.join("\n") + "\n", {
+    headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="montra-maxi-entries-${new Date().toISOString().slice(0, 16).replace(":", "")}.csv"`, "Cache-Control": "no-store" },
+  });
+}

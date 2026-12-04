@@ -23,7 +23,7 @@ function font(family: string, text: string) {
 }
 
 const BG = "radial-gradient(900px 520px at 85% 0%, rgba(255,47,160,.38), transparent 70%), radial-gradient(700px 500px at 0% 100%, rgba(124,58,237,.45), transparent 70%), #0B0614";
-const PARTS = ["", "", "X reach", "$MONTRA", "$EARLY", "Bags"];
+const PARTS = ["", "", "X reach", "$MONTRA", "$EARLY", "Bags", "$MOAN"];
 
 function Meter({ s }: { s: number }) {
   const tiers = [...TIERS].reverse();
@@ -68,8 +68,9 @@ function Personal({ r }: { r: Result }) {
           <div style={{ display: "flex", fontFamily: "Anton", fontSize: 60, color: t.color, marginTop: 4 }}>{t.name.toUpperCase()} {t.emoji}</div>
           <div style={{ display: "flex", fontSize: 26, color: "rgba(255,255,255,.85)", marginTop: 6, marginBottom: 20 }}>{t.line}</div>
           <Meter s={r.s} />
-          <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
-            {chips.map((c) => <div key={c.label} style={{ display: "flex", padding: "6px 14px", borderRadius: 999, background: "rgba(255,255,255,.1)", fontSize: 22, fontWeight: 800 }}>{c.label} +{c.db} dB</div>)}
+          {/* One row always: with 4+ boosts the chips get smaller and drop "dB" so they don't run into the footer. */}
+          <div style={{ display: "flex", gap: chips.length > 3 ? 8 : 10, marginTop: 18 }}>
+            {chips.map((c) => <div key={c.label} style={{ display: "flex", padding: chips.length > 3 ? "5px 10px" : "6px 14px", borderRadius: 999, background: "rgba(255,255,255,.1)", fontSize: chips.length > 3 ? 18 : 22, fontWeight: 800, whiteSpace: "nowrap" }}>{c.label} +{c.db}{chips.length > 3 ? "" : " dB"}</div>)}
           </div>
         </div>
       </div>

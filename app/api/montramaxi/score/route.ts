@@ -1,9 +1,12 @@
-// Montra Maxi Test score: X followers (public, via vxtwitter/fxtwitter) + the wallet's MONTRA, EARLY and top-15 Montra
-// token balances (read from Elysium). Returns the breakdown and a signed share link. Read-only; nothing is stored.
+// Montra Maxi Test score: X followers (public, via vxtwitter/fxtwitter) + the wallet's MONTRA, EARLY, MOAN and top-15
+// Montra token balances (read from Elysium). Returns the breakdown and a signed share link. Nothing is signed on-chain.
+// When the board store is connected, the result (with the wallet) is kept privately for 3 days so the person can
+// enter the board by posting it; the wallet never goes in the share link or on the public board.
 import { NextResponse } from "next/server";
 import { createPublicClient, erc20Abi, formatUnits, http, isAddress } from "viem";
 import { elysium } from "../../../launchpad/_lib/chains";
-import { EARLY, MONTRA, PATH, SITE, bagLevel, cleanHandle, earlyLevel, levelDb, montraLevel, score, tierFor, xLevel, type Bag, type Level, type Result } from "../../../montramaxi/_lib/maxi";
+import { EARLY, MONTRA, MOAN, PATH, SITE, bagLevel, cleanHandle, earlyLevel, levelDb, moanLevel, montraLevel, score, tierFor, xLevel, type Bag, type Level, type Result } from "../../../montramaxi/_lib/maxi";
+import { K, PENDING_TTL, kvMany, storeOn, type Pending } from "../../../montramaxi/_lib/store";
 import { sign } from "../../../montramaxi/_lib/sign";
 
 export const runtime = "nodejs";
@@ -38,12 +41,12 @@ function avatarPath(url: string) {
   return m ? `${m[1]}_400x400.${m[2]}` : "";
 }
 
-/** Montra's top tokens by market cap (other than MONTRA and EARLY), cached for 10 minutes. */
+/** Montra's top tokens by market cap (other than MONTRA, EARLY and MOAN, which score on their own), cached for 10 minutes. */
 let topCache: { at: number; list: { address: `0x${string}`; symbol: string }[] } | null = null;
 async function topTokens() {
   if (topCache && Date.now() - topCache.at < 10 * 60_000) return topCache.list;
   const d = await fetch("https://api.montramarkets.xyz/api/tokens?sort=mcap&limit=20", { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).catch(() => null) as { tokens?: { address: string; symbol: string }[] } | null;
-  const list = (d?.tokens ?? []).filter((t) => isAddress(t.address) && ![MONTRA, EARLY].includes(t.address.toLowerCase() as typeof MONTRA))
+  const list = (d?.tokens ?? []).filter((t) => isAddress(t.address) && !([MONTRA, EARLY, MOAN] as string[]).includes(t.address.toLowerCase()))
     .slice(0, 15).map((t) => ({ address: t.address.toLowerCase() as `0x${string}`, symbol: String(t.symbol).slice(0, 12) }));
   if (list.length) topCache = { at: Date.now(), list };
   return list.length ? list : topCache?.list ?? [];
@@ -51,7 +54,7 @@ async function topTokens() {
 
 async function balances(wallet: `0x${string}`) {
   const top = await topTokens();
-  const tokens = [MONTRA, EARLY, ...top.map((t) => t.address)] as `0x${string}`[];
+  const tokens = [MONTRA, EARLY, MOAN, ...top.map((t) => t.address)] as `0x${string}`[];
   const res = await client.multicall({
     multicallAddress: MULTICALL3, allowFailure: true,
     contracts: tokens.flatMap((address) => [
@@ -63,9 +66,9 @@ async function balances(wallet: `0x${string}`) {
     const b = res[i * 2], d = res[i * 2 + 1];
     return b.status === "success" ? Number(formatUnits(b.result as bigint, d.status === "success" ? Number(d.result) : 18)) : 0;
   };
-  const bags: Bag[] = top.map((t, k) => ({ symbol: t.symbol, address: t.address, amount: amt(k + 2), db: 0 }))
+  const bags: Bag[] = top.map((t, k) => ({ symbol: t.symbol, address: t.address, amount: amt(k + 3), db: 0 }))
     .map((b) => ({ ...b, db: levelDb(bagLevel(b.amount)) })).filter((b) => b.db > 0).sort((a, b) => b.db - a.db || b.amount - a.amount);
-  return { montra: amt(0), early: amt(1), bags };
+  return { montra: amt(0), early: amt(1), moan: amt(2), bags };
 }
 
 // POST so the wallet address never sits in a URL or a log line.
@@ -87,16 +90,19 @@ export async function POST(req: Request) {
   if (!x && (fr == null || !/^[0-3]$/.test(fr))) return NextResponse.json({ needFollowers: true, handle });
 
   const xl: Level = x ? xLevel(x.followers) : (Number(fr) as Level);
-  const m = bal ? montraLevel(bal.montra) : 0, e = bal ? earlyLevel(bal.early) : 0;
-  const { parts, total } = score({ handle: x?.handle ?? handle, x: xl, montra: m, early: e, bags: bal?.bags ?? [], followers: x?.followers ?? null, montraAmt: bal?.montra ?? 0, earlyAmt: bal?.early ?? 0 });
+  const m = bal ? montraLevel(bal.montra) : 0, e = bal ? earlyLevel(bal.early) : 0, mo = bal ? moanLevel(bal.moan) : 0;
+  const { parts, total } = score({ handle: x?.handle ?? handle, x: xl, montra: m, early: e, moan: mo, bags: bal?.bags ?? [], followers: x?.followers ?? null, montraAmt: bal?.montra ?? 0, earlyAmt: bal?.early ?? 0, moanAmt: bal?.moan ?? 0 });
   const tier = tierFor(total);
   const result: Result = {
     v: 1, h: x?.handle ?? handle, n: (x?.name ?? handle).replace(/[\u0000-\u001f]/g, "").slice(0, 32), a: x ? avatarPath(x.avatar) : "",
     s: total, t: tier.key, p: parts.map((p) => p.db), ts: Math.floor(Date.now() / 1000),
   };
   const r = sign(result);
+  // Keep this result (privately) so posting it can enter the board; count the test either way.
+  const pending: Pending = { r: result, w: w.toLowerCase(), xs: !x, montra: bal?.montra ?? 0, early: bal?.early ?? 0, moan: bal?.moan ?? 0 };
+  await kvMany([["INCR", K.tests], ["SET", K.pending(result.h), JSON.stringify(pending), "EX", PENDING_TTL]]).catch(() => null);
   return NextResponse.json({
-    result, r, parts, wallet: !!w, holdings: bal, followers: x?.followers ?? null, xFound: !!x,
+    result, r, parts, wallet: !!w, board: storeOn(), holdings: bal, followers: x?.followers ?? null, xFound: !!x,
     shareUrl: r ? `${SITE}${PATH}?r=${r}` : `${SITE}${PATH}`,
   }, { headers: { "Cache-Control": "private, no-store" } });
 }
