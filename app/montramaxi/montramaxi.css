@@ -1,0 +1,106 @@
+/* Montra Maxi Test. Everything is scoped under .mx; keyframes stay at the top level (the minifier drops nested ones). */
+@keyframes mxEq { 0%, 100% { transform: scaleY(.25) } 50% { transform: scaleY(1) } }
+@keyframes mxIn { from { opacity: 0; transform: translateY(10px) scale(.98) } to { opacity: 1; transform: none } }
+@keyframes mxPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,47,160,.55) } 50% { box-shadow: 0 0 0 10px rgba(255,47,160,0) } }
+
+.mx {
+  --bg: #0B0614; --card: rgba(255,255,255,.05); --line: rgba(255,255,255,.12); --fg: #fff; --fg2: rgba(255,255,255,.74); --fg3: rgba(255,255,255,.55);
+  --pink: #FF2FA0; --pink2: #FF5FCB; --gold: #FFE14D; --purple: #7C3AED;
+  min-height: 100dvh; background: var(--bg); color: var(--fg); font-family: var(--mx-body), system-ui, sans-serif; position: relative; overflow-x: hidden;
+}
+.mx a { color: inherit }
+.mx .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace }
+.mx-main { position: relative; max-width: 980px; margin: 0 auto; padding: 18px 16px 40px }
+.mx-glow { position: absolute; inset: -200px -200px auto; height: 760px; pointer-events: none;
+  background: radial-gradient(520px 340px at 80% 20%, rgba(255,47,160,.28), transparent 70%), radial-gradient(480px 360px at 10% 40%, rgba(124,58,237,.32), transparent 70%) }
+.mx-top { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px }
+.mx-top a { color: var(--fg2); font-size: .9rem; text-decoration: none }
+.mx-pill { font-family: var(--mx-display); letter-spacing: .12em; text-transform: uppercase; font-size: .95rem; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid var(--line) }
+
+.mx-shared { position: relative; margin: 16px 0 0; padding: 12px 16px; border-radius: 14px; border: 1px solid rgba(255,225,77,.45); background: rgba(255,225,77,.08); color: var(--fg2) }
+.mx-shared b { color: var(--fg) }
+
+.mx-hero { position: relative; text-align: center; padding: 34px 0 8px }
+.mx-hero h1 { font-family: var(--mx-display); font-weight: 400; text-transform: uppercase; font-size: clamp(2.6rem, 9vw, 5.4rem); line-height: .98; letter-spacing: .01em; margin: 14px auto 12px; max-width: 14ch }
+.mx .pink { color: var(--pink); text-shadow: 0 0 34px rgba(255,47,160,.55) }
+.mx .gold { color: var(--gold); text-shadow: 0 0 34px rgba(255,225,77,.4) }
+.mx-lead { color: var(--fg2); font-size: 1.08rem; max-width: 46ch; margin: 0 auto 22px }
+
+.mx-eq { display: flex; justify-content: center; align-items: center; gap: 4px; height: 46px }
+.mx-eq i { display: block; width: 5px; height: 100%; border-radius: 3px; background: linear-gradient(180deg, var(--gold), var(--pink), var(--purple)); transform-origin: center; animation: mxEq 900ms ease-in-out infinite }
+@media (prefers-reduced-motion: reduce) { .mx-eq i { animation: none; transform: scaleY(.6) } }
+
+.mx-card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px }
+.mx-form { max-width: 520px; margin: 0 auto; display: grid; gap: 14px; text-align: left; animation: mxIn .35s ease-out }
+.mx-form label { display: grid; gap: 6px }
+.mx-form label span { font-weight: 600; font-size: .92rem }
+.mx-form label em { font-style: normal; font-weight: 400; color: var(--fg3); margin-left: 6px; font-size: .82rem }
+.mx-form input { width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: var(--fg); font-size: 1.05rem; outline: none }
+.mx-form input:focus { border-color: var(--pink2); box-shadow: 0 0 0 3px rgba(255,47,160,.25) }
+.mx-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 15px 22px; border: 0; border-radius: 14px; cursor: pointer; text-decoration: none;
+  font-family: var(--mx-display); font-size: 1.35rem; letter-spacing: .04em; text-transform: uppercase; color: #fff !important;
+  background: linear-gradient(90deg, var(--pink), var(--purple)); animation: mxPulse 2.2s ease-in-out infinite }
+.mx-go:hover { filter: brightness(1.08) }
+.mx-btn { padding: 13px 18px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer }
+.mx-btn:hover:not(:disabled) { background: rgba(255,255,255,.12) }
+.mx-btn:disabled { opacity: .5; cursor: default }
+.mx-err { color: #FF8FA3; margin: 0; font-size: .92rem }
+.mx-fine { color: var(--fg3); font-size: .8rem; margin: 0 }
+.mx-q { margin: 0; font-size: 1.05rem }
+.mx-chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px }
+.mx-chip { padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer }
+.mx-chip:hover { border-color: var(--pink2) }
+.mx-linkbtn { background: none; border: 0; color: var(--fg3); font: inherit; cursor: pointer; justify-self: start; padding: 0 }
+.mx-loading { display: grid; gap: 10px; justify-items: center; padding: 30px 0; color: var(--fg2); font-size: 1.1rem }
+
+.mx-result { position: relative; display: grid; gap: 18px; padding-top: 22px; animation: mxIn .4s ease-out; scroll-margin-top: 12px }
+.mx-score { text-align: center }
+.mx-score-num { display: flex; justify-content: center; align-items: flex-end; gap: 8px; font-family: var(--mx-display); line-height: .9; color: var(--gold); text-shadow: 0 0 40px rgba(255,225,77,.45) }
+.mx-score-num b { font-weight: 400; font-size: clamp(6rem, 24vw, 10rem) }
+.mx-score-num span { font-size: clamp(2rem, 7vw, 3.4rem); padding-bottom: .5em }
+.mx-score-title { font-family: var(--mx-display); text-transform: uppercase; font-size: clamp(2rem, 7vw, 3.2rem); color: var(--tc); text-shadow: 0 0 30px color-mix(in srgb, var(--tc) 60%, transparent) }
+.mx-score p { color: var(--fg2); max-width: 52ch; margin: 6px auto 0 }
+.mx-like { color: var(--fg3) }
+.mx-meter { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 420px; margin: 16px auto 0 }
+.mx-meter i { height: 12px; border-radius: 6px; background: rgba(255,255,255,.12) }
+.mx-meter i.on { background: var(--c); box-shadow: 0 0 14px var(--c) }
+.mx-next { font-size: .95rem }
+.mx-next b { color: var(--fg) }
+
+.mx-cardimg { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); aspect-ratio: 1200 / 630; background: rgba(255,255,255,.03) }
+.mx-cardimg img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .35s }
+.mx-cardimg img.ok { opacity: 1 }
+.mx-cardph { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; color: var(--fg3) }
+.mx-share { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center }
+.mx-share .mx-go { flex: 1 1 260px; max-width: 420px }
+.mx-post { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--mx-body); font-size: .9rem; color: var(--fg2); background: rgba(0,0,0,.3); border: 1px dashed var(--line); border-radius: 14px; padding: 12px 14px }
+
+.mx-tease { display: grid; gap: 4px; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(255,47,160,.5); background: linear-gradient(90deg, rgba(255,47,160,.14), rgba(124,58,237,.1)) }
+.mx-tease span { color: var(--fg2); font-size: .92rem }
+
+.mx-grid { display: grid; gap: 14px; grid-template-columns: 1fr }
+@media (min-width: 760px) { .mx-grid { grid-template-columns: 1fr 1fr } }
+.mx-grid h3 { margin: 0 0 10px; font-family: var(--mx-display); font-weight: 400; text-transform: uppercase; letter-spacing: .04em; font-size: 1.3rem }
+.mx-parts, .mx-louder { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px }
+.mx-parts li, .mx-louder li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.04); font-size: .92rem }
+.mx-parts li span, .mx-louder li span { color: var(--fg2); min-width: 0; overflow-wrap: anywhere }
+.mx-parts li b, .mx-louder li b { white-space: nowrap; color: var(--gold) }
+.mx-parts li.zero b { color: var(--fg3) }
+.mx-parts li.total { background: rgba(255,225,77,.1); font-weight: 800 }
+.mx-parts li.total span { color: var(--fg) }
+.mx-louder a { color: var(--pink2) }
+
+.mx-ladder { position: relative; margin-top: 34px }
+.mx-ladder h2 { font-family: var(--mx-display); font-weight: 400; text-transform: uppercase; letter-spacing: .04em; font-size: 1.7rem; margin: 0 0 12px; text-align: center }
+.mx-ladder ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) }
+.mx-ladder li { display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); border-left: 4px solid var(--c) }
+.mx-ladder li.me { background: color-mix(in srgb, var(--c) 18%, transparent); box-shadow: 0 0 24px color-mix(in srgb, var(--c) 40%, transparent) }
+.mx-ladder li div { display: grid }
+.mx-ladder small { color: var(--fg3); font-size: .78rem }
+.mx-l-emoji { font-size: 1.6rem }
+.mx-how { margin-top: 14px; color: var(--fg2); font-size: .9rem }
+.mx-how summary { cursor: pointer; text-align: center; color: var(--fg3) }
+.mx-how ul { margin: 10px auto 0; max-width: 620px; display: grid; gap: 4px }
+.mx-how b { color: var(--gold) }
+
+.mx-foot { position: relative; display: grid; gap: 4px; text-align: center; margin-top: 34px; color: var(--fg3); font-size: .8rem }
