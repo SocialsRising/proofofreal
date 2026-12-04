@@ -102,14 +102,15 @@ export function compact(n: number) {
   return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 }
 
-/** The post: short lines, double spaced, link last so X shows the person's card. */
-export function shareText(r: { s: number; t: TierKey; q?: number }, url: string) {
+/** The post: short lines, double spaced, the plain test link last (the user's call: no per-person link). The
+    person's own card goes in as an attached image. */
+export function shareText(r: { s: number; t: TierKey; q?: number }) {
   const t = tierByKey(r.t) ?? tierFor(r.s);
   return [
     `Just found out I $MOAN at ${r.s} dB for $MONTRA${r.q ? ` (top ${r.q}%)` : ""} 😩`,
     `The Montra Maxi Test says I'm ${/^[AEIOU]/.test(t.name) ? "an" : "a"} ${t.name} ${t.emoji}`,
-    "Show me how loud you moan 🥵",
-    url,
+    "Show me how loud you moan @mememaxxers 🥵",
+    `${SITE}${PATH}`,
   ].join("\n\n");
 }
 

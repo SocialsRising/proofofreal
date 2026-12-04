@@ -14,6 +14,8 @@
   55% { transform: rotate(4deg) } 68% { transform: rotate(52deg) } 82% { transform: rotate(-20deg) } 100% { transform: rotate(-38deg) }
 }
 @keyframes mxBlink { 50% { opacity: .35 } }
+@keyframes mxTicker { to { transform: translateX(-50%) } }
+@keyframes mxPulse { 50% { box-shadow: 0 0 0 7px rgba(225, 29, 46, 0) } }
 @keyframes mxPop {
   0% { transform: rotate(calc(var(--r) - 14deg)) scale(.5); opacity: 0 }
   60% { transform: rotate(calc(var(--r) + 3deg)) scale(1.07); opacity: 1 }
@@ -23,7 +25,12 @@
 .mx {
   --pink: #FF7AB6; --shell: #FFC9E1; --ink: #2A0B1E; --ink2: #5C2A47; --ivory: #FFF4E4; --amber: #FFB21A; --red: #E11D2E;
   --wide: "wdth" 125; --narrow: "wdth" 62;
-  min-height: 100dvh; background: var(--pink); color: var(--ink);
+  min-height: 100dvh; color: var(--ink);
+  background:
+    radial-gradient(ellipse 70% 45% at 85% -8%, rgba(255, 228, 240, .75), transparent 62%),
+    radial-gradient(ellipse 55% 40% at -12% 38%, rgba(255, 178, 26, .2), transparent 62%),
+    radial-gradient(rgba(42, 11, 30, .085) 1.3px, transparent 1.7px) 0 0 / 14px 14px,
+    var(--pink);
   font-family: var(--mx-font), system-ui, sans-serif; font-size: 16px; line-height: 1.5;
 }
 .mx *, .mx *::before, .mx *::after { box-sizing: border-box }
@@ -37,7 +44,7 @@
   .mx-stage { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 56px; align-items: start; padding-top: 34px }
   .mx-stage .mx-hero { padding-top: 26px }
   /* Sized off the column left beside the meter (page - padding - meter - gap), so "$MONTRA?" (~7.3em) always fits. */
-  .mx-stage .mx-hero h1 { font-size: clamp(3.2rem, calc((min(100vw, 1080px) - 562px) / 7.7), 5.4rem) }
+  .mx-stage .mx-hero h1 { font-size: clamp(3.2rem, calc((min(100vw, 1080px) - 562px) / 7.95), 5.4rem) }
 }
 
 .mx-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: .95rem }
@@ -227,7 +234,102 @@
 .mx-foot { margin-top: 44px; padding-top: 14px; border-top: 2px solid var(--ink); font-size: .85rem; color: var(--ink2) }
 .mx-foot p { margin: 0 0 4px }
 
+/* ---------- Finish: printed stickers on a pink page, and one real piece of hardware. ---------- */
+
+/* Ticker tape across the top. */
+.mx-ticker { overflow: hidden; background: var(--ink); color: var(--ivory) }
+.mx-ticker > div { display: flex; width: max-content; animation: mxTicker 42s linear infinite }
+.mx-ticker span { display: flex }
+.mx-ticker b { padding: 9px 0; font-variation-settings: var(--wide); font-weight: 800; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap }
+.mx-ticker b::after { content: "✦"; padding: 0 20px; color: var(--pink) }
+
+/* "Live now" tag and the highlighted ticker in the question. */
+.mx-eyebrow {
+  display: inline-flex; align-items: center; gap: 9px; margin: 0 0 18px; padding: 6px 13px 6px 11px; border: 2px solid var(--ink); border-radius: 999px;
+  background: var(--ivory); box-shadow: 3px 3px 0 var(--ink); font-weight: 800; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase;
+}
+.mx-eyebrow i { width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 0 rgba(225, 29, 46, .5); animation: mxPulse 1.4s ease-out infinite }
+.mx-hl { background: linear-gradient(transparent 58%, var(--amber) 58%, var(--amber) 90%, transparent 90%); box-decoration-break: clone; -webkit-box-decoration-break: clone }
+.mx-shared { background: var(--ivory); box-shadow: 4px 4px 0 var(--ink) }
+
+/* The meter: a molded body with screws, a glass dial in a bezel, a nameplate, a glowing readout and a level bar. */
+.mx-device {
+  padding: 22px; border-radius: 34px; background: linear-gradient(165deg, #4A1734 0%, #2A0B1E 40%, #170510 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .13), inset 0 -4px 0 rgba(0, 0, 0, .4), 0 30px 60px -22px rgba(42, 11, 30, .8), 12px 14px 0 rgba(42, 11, 30, .2);
+}
+.mx-device::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  --screw: #7A4A63 0 2.2px, #120309 2.7px 4.6px, transparent 5px;
+  background:
+    radial-gradient(circle at 12px 12px, var(--screw)), radial-gradient(circle at calc(100% - 12px) 12px, var(--screw)),
+    radial-gradient(circle at 12px calc(100% - 12px), var(--screw)), radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), var(--screw));
+}
+.mx-dial { border-radius: 22px; box-shadow: 0 0 0 4px #120309, 0 0 0 6px rgba(255, 255, 255, .07), 0 8px 18px rgba(0, 0, 0, .45) }
+.mx-pivot-cap { fill: #7A4A63 }
+.mx-plate { display: flex; justify-content: space-between; gap: 10px; margin-top: 4px; padding: 0 4px; color: #A97C94; font-size: .66rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase }
+.mx-plate span:first-child { color: #EBCFDD; font-variation-settings: var(--wide); font-weight: 900 }
+.mx-plate span { white-space: nowrap }
+@media (max-width: 479px) { .mx-plate span:last-child { display: none } }
+.mx-db {
+  text-shadow: 0 0 18px rgba(255, 178, 26, .55); box-shadow: inset 0 2px 10px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .06);
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px), #140409;
+}
+.mx-leds { display: grid; grid-template-columns: repeat(20, 1fr); gap: 4px; padding: 10px; border-radius: 12px; background: #140409; box-shadow: inset 0 2px 10px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .06) }
+.mx-leds i { height: 12px; border-radius: 3px; background: #3A1A2B; transition: background .1s, box-shadow .1s }
+.mx-leds i.on { background: var(--c); box-shadow: 0 0 10px var(--c) }
+.mx-status b { color: var(--ivory) }
+.mx-go { background: linear-gradient(180deg, #FF9CC8, var(--pink)); box-shadow: 0 5px 0 #B23A74, inset 0 1px 0 rgba(255, 255, 255, .5); transition: transform .08s, box-shadow .08s }
+.mx-go:hover { background: linear-gradient(180deg, #FFADD2, #FF88BF) }
+.mx-go:active { transform: translateY(4px); box-shadow: 0 1px 0 #B23A74, inset 0 1px 0 rgba(255, 255, 255, .5) }
+
+/* Paper: ivory cards with an ink edge and a hard shadow; buttons press in. */
+.mx-panel { background: var(--ivory); border: 2px solid var(--ink); border-radius: 20px; box-shadow: 6px 7px 0 var(--ink) }
+.mx-row input { background: #fff }
+.mx-btn { background: var(--ivory); box-shadow: 3px 3px 0 var(--ink); transition: transform .08s, box-shadow .08s }
+.mx-btn:hover:not(:disabled) { background: #fff }
+.mx-btn.primary { background: var(--ink); color: var(--ivory); box-shadow: 4px 4px 0 var(--red) }
+.mx-btn.primary:hover:not(:disabled) { background: #43122F }
+.mx-btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink) }
+.mx-cardimg { border: 3px solid var(--ink); border-radius: 20px; box-shadow: 8px 9px 0 var(--ink); transform: rotate(-1.2deg); transition: transform .25s }
+.mx-cardimg:hover { transform: rotate(0) }
+.mx-hint { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--ink); color: var(--ivory); font-weight: 600 }
+.mx-tweet { margin: 0; padding: 14px 16px 16px; border: 2px solid var(--ink); border-radius: 18px; background: #fff }
+.mx-tweet figcaption { display: flex; align-items: center; gap: 10px; margin-bottom: 10px }
+.mx-tweet figcaption img, .mx-tweet .mx-nopfp { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--shell) }
+.mx-tweet figcaption span { display: grid; min-width: 0; line-height: 1.25 }
+.mx-tweet figcaption b, .mx-tweet figcaption small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mx-tweet figcaption small { color: var(--ink2) }
+.mx-tweet .mx-post { padding: 0; border-radius: 0; background: none; font-size: 1rem }
+
+/* The board: one ivory sheet, medals for the top three. */
+.mx-board ol { padding: 4px 12px; border: 2px solid var(--ink); border-radius: 20px; background: var(--ivory); box-shadow: 6px 7px 0 var(--ink) }
+.mx-board li:last-child { border-bottom: 0 }
+.mx-board li.top .mx-rk { display: grid; place-items: center; justify-self: center; width: 2.1rem; height: 2.1rem; border: 2px solid var(--ink); border-radius: 50%; font-size: 1.15rem; color: var(--ink) }
+.mx-board li.top1 .mx-rk { background: #FFC93C }
+.mx-board li.top2 .mx-rk { background: #E4E1EA }
+.mx-board li.top3 .mx-rk { background: #EBA472 }
+.mx-board li.top1 { background: linear-gradient(90deg, rgba(255, 201, 60, .28), transparent 65%); border-radius: 12px }
+.mx-board li.me { background: var(--shell) }
+.mx-empty { padding: 18px; border: 2px dashed var(--ink); border-radius: 16px; background: var(--ivory) }
+
+/* The ladder: trading cards. */
+.mx-ladder li { background: var(--ivory); border: 2px solid var(--ink); border-top: 8px solid var(--c); border-radius: 6px 6px 14px 14px; box-shadow: 4px 5px 0 var(--ink); transition: transform .2s }
+.mx-ladder li:hover { transform: translateY(-3px) rotate(-.6deg) }
+.mx-ladder li.me { outline: 0; transform: translateY(-6px); box-shadow: 4px 5px 0 var(--ink), 0 0 0 4px var(--c) }
+
+/* Footer: community links. */
+.mx-foot { margin-top: 56px; padding: 22px 22px 18px; border: 0; border-radius: 24px; background: var(--ink); color: #CFA9BC }
+.mx-foot a { color: var(--ivory) }
+.mx-foot-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid rgba(255, 244, 228, .15) }
+.mx-foot .mx-foot-mark { margin: 0; color: var(--pink); font-variation-settings: var(--wide); font-weight: 900; font-size: 1.45rem; letter-spacing: -.01em; text-transform: uppercase }
+.mx-foot nav { display: flex; flex-wrap: wrap; gap: 8px }
+.mx-foot nav a { padding: 8px 14px; border: 2px solid rgba(255, 244, 228, .3); border-radius: 999px; font-weight: 700; font-size: .9rem; text-decoration: none }
+.mx-foot nav a:hover { border-color: var(--ivory); background: var(--ivory); color: var(--ink) }
+.mx-foot nav a span { color: var(--pink) }
+.mx-foot nav a:hover span { color: var(--red) }
+
 @media (prefers-reduced-motion: reduce) {
   .mx-needle, .mx-cardimg img { transition: none }
-  .mx-needle-jitter, .mx-peak.on, .mx-pic { animation: none }
+  .mx-needle-jitter, .mx-peak.on, .mx-pic, .mx-ticker > div, .mx-eyebrow i { animation: none }
+  .mx-ladder li, .mx-cardimg, .mx-leds i { transition: none }
 }

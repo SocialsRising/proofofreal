@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DIAL, DIAL_LABELS, DIAL_TICKS, DIAL_ZONES, dialAngle, dialArc, dialPoint } from "./_lib/dial";
 import {
-  BAGS_CAP, BASE_DB, DB, EARLY, FOLLOWER_RANGES, HOLD, MOAN, MONTRA, TIERS, TRINITY_DB, VIBE_MAX, WALLET_MAX,
+  BAGS_CAP, BASE_DB, DB, DIAL_MAX, EARLY, FOLLOWER_RANGES, HOLD, MOAN, MONTRA, TIERS, TRINITY_DB, VIBE_MAX, WALLET_MAX,
   challengeText, cleanHandle, compact, montraLink, nextTier, picUrl, shareText, shortWallet, tierByKey, tierFor, type Part, type Pic, type Result, type TierKey,
 } from "./_lib/maxi";
 
@@ -70,11 +70,41 @@ function Sticker({ p, full, className }: { p: Pic; full?: boolean; className: st
   return <img key={src} src={src} alt="" className={tall ? `${className} tall` : className} width={360} height={tall ? 480 : 360} decoding="async" />;
 }
 
+/** The meter's level bar: lit up to the reading, each segment in its zone's color. */
+const LEDS = 20;
+function Leds({ value }: { value: number | null }) {
+  const step = DIAL_MAX / LEDS;
+  return (
+    <div className="mx-leds" aria-hidden>
+      {Array.from({ length: LEDS }, (_, i) => (
+        <i key={i} className={value != null && value >= i * step + step / 2 ? "on" : ""} style={{ ["--c" as string]: tierFor(i * step + step / 2).color }} />
+      ))}
+    </div>
+  );
+}
+
+const LINKS = [
+  { label: "X / Twitter", href: "https://x.com/socialsrising" },
+  { label: "Discord", href: "https://discord.gg/krVPuyksQy" },
+  { label: "Telegram", href: "https://t.me/+Wzr9-0gNQtM2YTEx" },
+  { label: "$EARLY on Montra", href: montraLink(EARLY) },
+];
+const TICKER = ["MOAN 4 MONTRA", "How loud are you?", "$MOAN", "$MONTRA", "$EARLY", "Loudest moaners get noticed", "24 hours only"];
+
 function Dial({ value, scanning, peak }: { value: number | null; scanning: boolean; peak: boolean }) {
   const deg = value == null ? (scanning ? -5 : -66) : dialAngle(value);
   return (
     <svg className="mx-dial" viewBox={`0 0 ${DIAL.w} ${DIAL.h}`} role="img" aria-label={value == null ? "Moan meter" : `Moan meter reading ${value} dB`}>
+      <defs>
+        <linearGradient id="mx-glass" x1="0" y1="0" x2="0.35" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity=".55" /><stop offset=".45" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id="mx-vignette" cx=".5" cy=".95" r=".9">
+          <stop offset=".6" stopColor="#2A0B1E" stopOpacity="0" /><stop offset="1" stopColor="#2A0B1E" stopOpacity=".16" />
+        </radialGradient>
+      </defs>
       <rect className="mx-dial-face" width={DIAL.w} height={DIAL.h} rx="22" />
+      <rect width={DIAL.w} height={DIAL.h} rx="22" fill="url(#mx-vignette)" />
       {DIAL_ZONES.map((z) => <path key={z.key} d={dialArc(z.from, z.to, DIAL.r)} stroke={z.color} strokeWidth="12" fill="none" />)}
       {DIAL_TICKS.map((v) => {
         const major = v % 40 === 0, [x0, y0] = dialPoint(dialAngle(v), DIAL.r - (major ? 26 : 18)), [x1, y1] = dialPoint(dialAngle(v), DIAL.r - 8);
@@ -90,6 +120,8 @@ function Dial({ value, scanning, peak }: { value: number | null; scanning: boole
         </g>
       </g>
       <circle cx={DIAL.cx} cy={DIAL.cy} r="11" className="mx-pivot" />
+      <circle cx={DIAL.cx} cy={DIAL.cy} r="4" className="mx-pivot-cap" />
+      <path d={`M22 0H${DIAL.w - 22}Q${DIAL.w} 0 ${DIAL.w} 22V80Q${DIAL.w * 0.55} 128 0 150V22Q0 0 22 0Z`} fill="url(#mx-glass)" pointerEvents="none" />
     </svg>
   );
 }
@@ -110,6 +142,8 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
   const [entering, setEntering] = useState(false);
   const [entry, setEntry] = useState<{ ok: boolean; text: string } | null>(null);
   const [friend, setFriend] = useState("");
+  const [posted, setPosted] = useState(false);
+  const cardBlob = useRef<Blob | null>(null);
   const runId = useRef(0);
   const device = useRef<HTMLElement>(null);
 
@@ -148,7 +182,7 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
     if (w && !isWallet(w)) return setErr("That wallet address doesn't look right. It should be 0x and 40 characters.");
     const id = ++runId.current;
     const live = () => runId.current === id;
-    setPhase("scanning"); setRes(null); setCardOk(false); setCopied(""); setEntry(null); setPostUrl("");
+    setPhase("scanning"); setRes(null); setCardOk(false); setCopied(""); setEntry(null); setPostUrl(""); setPosted(false); cardBlob.current = null;
     device.current?.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" });
     const t0 = performance.now();
     const lines = scanLines(h, w);
@@ -195,7 +229,7 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
 
   const tier = res ? tierByKey(res.result.t) ?? tierFor(res.result.s) : null;
   const next = res ? nextTier(res.result.s) : null;
-  const text = res ? shareText(res.result, res.shareUrl) : "";
+  const text = res ? shareText(res.result) : "";
   const card = res?.r ? `/api/montramaxi/card?r=${encodeURIComponent(res.r)}` : null;
   const friendHandle = cleanHandle(friend);
 
@@ -218,18 +252,45 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
     return out.slice(0, 4);
   }, [res]);
 
+  // Keep the card's bytes on hand, so "Post on X" can attach or save it without waiting.
+  useEffect(() => {
+    if (!cardOk || !card) return;
+    fetch(card).then((r) => r.blob()).then((b) => { cardBlob.current = b; }).catch(() => null);
+  }, [cardOk, card]);
+  const save = (blob: Blob, name: string) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  /** The post links to the plain test page, so the person's own card rides along as an image: phones get the share
+      sheet with the card attached (and the text copied, in case X drops it); desktops open X and save the card. */
+  function post() {
+    if (!res) return;
+    const intent = `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
+    const blob = cardBlob.current, name = `montra-maxi-${res.result.h}.png`;
+    const file = blob ? new File([blob], name, { type: "image/png" }) : null;
+    const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+    if (file && /Mobi|Android/i.test(navigator.userAgent) && nav.canShare?.({ files: [file] })) {
+      navigator.clipboard?.writeText(text).catch(() => null);
+      nav.share({ files: [file], text }).catch(() => null);
+    } else {
+      window.open(intent, "_blank", "noopener,noreferrer");
+      if (blob) save(blob, name);
+    }
+    setPosted(true);
+  }
+
   async function download() {
     if (!card || !res) return;
-    const blob = await fetch(card).then((r) => r.blob());
+    const blob: Blob = cardBlob.current ?? await fetch(card).then((r) => r.blob());
     const file = new File([blob], `montra-maxi-${res.result.h}.png`, { type: "image/png" });
     // Phones: the share sheet (post with the image attached). Desktop: save the file.
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
     if (nav.canShare?.({ files: [file] }) && /Mobi|Android/i.test(navigator.userAgent)) {
       try { await nav.share({ files: [file], text }); return; } catch { /* fall through to download */ }
     }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url; a.download = file.name; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    save(blob, file.name);
   }
   const copy = (value: string, what: string) => navigator.clipboard?.writeText(value).then(() => { setCopied(what); setTimeout(() => setCopied(""), 1600); });
   const again = () => { runId.current++; setPhase("form"); setRes(null); setReadout(null); setHandle(""); setWallet(""); setStatus(""); device.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
@@ -241,6 +302,10 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
   const cat: Pic = scanning ? scanPic : phase === "result" && tier ? tier.key : phase === "followers" ? "asmr" : shared && tierByKey(shared.t) ? shared.t : "mascot";
 
   return (
+    <>
+    <div className="mx-ticker" aria-hidden>
+      <div>{[0, 1].map((k) => <span key={k}>{TICKER.map((t) => <b key={t}>{t}</b>)}</span>)}</div>
+    </div>
     <main className="mx-main">
       <header className="mx-top">
         <a className="mx-mark" href="/montramaxi">Montra Maxi Test</a>
@@ -253,7 +318,8 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
 
       <div className="mx-stage">
       <section className="mx-hero">
-        <h1>How loud do you moan for $MONTRA?</h1>
+        <p className="mx-eyebrow"><i aria-hidden /> Live now · 24 hours only</p>
+        <h1>How loud do you moan for <span className="mx-hl">$MONTRA?</span></h1>
         <p className="mx-lead">Drop your X and your wallet. The meter reads your followers and your $MONTRA, $EARLY and $MOAN bags, then tells the timeline how loud you are.</p>
         <Sticker p={cat} full className="mx-pic mx-pic-hero" />
       </section>
@@ -261,6 +327,7 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
       <section className={`mx-device is-${phase}`} ref={device} aria-label="Moan meter">
         <Sticker p={cat} className="mx-pic mx-pic-corner" />
         <Dial value={shown} scanning={scanning} peak={!!res && phase === "result" && res.result.s >= 110} />
+        <div className="mx-plate" aria-hidden><span>Moan-o-meter</span><span>MX-1 · tuned for $MONTRA</span></div>
         <div className="mx-readout">
           <output className="mx-db" aria-live="off"><span>{readText}</span><small>dB</small></output>
           <p className="mx-status" aria-live="polite">
@@ -270,6 +337,7 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
               : board?.enabled && board.tests > 0 ? `${board.tests.toLocaleString("en-US")} moans measured so far` : "Ready when you are"}
           </p>
         </div>
+        <Leds value={readout} />
 
         {phase === "form" && (
           <form className="mx-form" onSubmit={(e) => { e.preventDefault(); run(); }}>
@@ -313,11 +381,18 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
           </div>
 
           <div className="mx-share">
-            <a className="mx-btn primary" href={`https://x.com/intent/post?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">Post on X</a>
+            <button type="button" className="mx-btn primary" onClick={post}>Post on X</button>
             <button type="button" className="mx-btn" onClick={download} disabled={!cardOk}>Download card</button>
             <button type="button" className="mx-btn" onClick={() => copy(text, "post")}>{copied === "post" ? "Copied" : "Copy post"}</button>
           </div>
-          <pre className="mx-post">{text}</pre>
+          {posted && <p className="mx-hint" role="status">📎 Your card is saved. Drop it into the post so everyone sees your reading.</p>}
+          <figure className="mx-tweet">
+            <figcaption>
+              {res.result.a ? <img src={pfp(res.result.a)} alt="" width={40} height={40} /> : <span className="mx-nopfp" aria-hidden>😮‍💨</span>}
+              <span><b>{res.result.n}</b><small>@{res.result.h}</small></span>
+            </figcaption>
+            <pre className="mx-post">{text}</pre>
+          </figure>
           </div>
 
           <div className="mx-col">
@@ -383,7 +458,7 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
                 const t = tierByKey(b.t);
                 const me = res?.result.h.toLowerCase() === b.h.toLowerCase();
                 return (
-                  <li key={b.h} className={me ? "me" : ""} style={{ ["--c" as string]: t?.color }}>
+                  <li key={b.h} className={`${me ? "me" : ""}${i < 3 ? ` top top${i + 1}` : ""}`} style={{ ["--c" as string]: t?.color }}>
                     <span className="mx-rk">{i + 1}</span>
                     <a className="mx-who" href={`https://x.com/${b.h}`} target="_blank" rel="noopener noreferrer">
                       {b.a ? <img src={pfp(b.a)} alt="" width={44} height={44} loading="lazy" /> : <span className="mx-nopfp" aria-hidden>😮‍💨</span>}
@@ -428,9 +503,16 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
       </section>
 
       <footer className="mx-foot">
+        <div className="mx-foot-top">
+          <p className="mx-foot-mark">Moan 4 Montra</p>
+          <nav aria-label="Community links">
+            {LINKS.map((l) => <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer">{l.label} <span aria-hidden>↗</span></a>)}
+          </nav>
+        </div>
         <p>Made for fun by <a href="https://x.com/mememaxxers" target="_blank" rel="noopener noreferrer">@mememaxxers</a>. Not affiliated with Montra.</p>
         <p>Not financial advice. Any airdrop is up to the team and isn&apos;t promised.</p>
       </footer>
     </main>
+    </>
   );
 }
