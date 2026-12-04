@@ -31,7 +31,8 @@
 @media (min-width: 980px) {
   .mx-stage { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 56px; align-items: start; padding-top: 34px }
   .mx-stage .mx-hero { padding-top: 26px }
-  .mx-hero h1 { font-size: clamp(3.6rem, 6.2vw, 5.4rem) }
+  /* Sized off the column left beside the meter (page - padding - meter - gap), so "$MONTRA?" (~7.3em) always fits. */
+  .mx-stage .mx-hero h1 { font-size: clamp(3.2rem, calc((min(100vw, 1080px) - 562px) / 7.7), 5.4rem) }
 }
 
 .mx-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: .95rem }
