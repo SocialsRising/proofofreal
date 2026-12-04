@@ -186,8 +186,13 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
   const cardBlob = useRef<Blob | null>(null);
   const runId = useRef(0);
   const device = useRef<HTMLElement>(null);
+  const boardList = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const ol = boardList.current, me = ol?.querySelector<HTMLElement>("li[data-me]");
+    if (ol && me && phase === "result") ol.scrollTop = Math.max(0, me.offsetTop - ol.clientHeight / 2 + me.clientHeight / 2);
+  }, [board, phase]);
 
-  const loadBoard = () => fetch("/api/montramaxi/board", { cache: "no-store" }).then((r) => r.json()).then((d: Board) => setBoard(d)).catch(() => null);
+  const loadBoard = (fresh = false) => fetch(`/api/montramaxi/board${fresh ? `?t=${Date.now()}` : ""}`, { cache: "no-store" }).then((r) => r.json()).then((d: Board) => setBoard(d)).catch(() => null);
   useEffect(() => { loadBoard(); }, []);
   // Warm the cache so the cats swap instantly during the scan.
   useEffect(() => {
@@ -250,7 +255,7 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
     if (left > 0) { say({ t: pick(["Final reading…", "Calibrating the needle…", "Turning it up to 11…", "Checking for clipping…"]), p: pick<Pic>(["mascot", ...EXTRA_PICS]) }); await sleep(left); }
     if (!live()) return;
     setRes(d); setPhase("result"); setClaimed(!!d.posted);
-    if (d.rank) loadBoard();
+    if (d.rank) loadBoard(true);
     setStatus("");
   }
 
@@ -264,7 +269,7 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
       if (!r.ok) throw new Error(d.error ?? "Something went wrong. Try again.");
       setClaimed(true);
       setEntry({ ok: true, text: d.wallet ? `Claimed. You're in the $MOAN airdrop at #${d.rank} of ${d.total}.` : "Post verified, but there's no wallet on this reading. Test again with your wallet, then paste the link again." });
-      loadBoard();
+      loadBoard(true);
     } catch (err) { setEntry({ ok: false, text: (err as Error).message }); }
     setEntering(false);
   }
@@ -341,6 +346,35 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
   const readText = readout == null ? "--" : String(readout);
   // The cat on screen: the scan's running commentary, then your tier. Before that, the mascot (or a friend's tier on their link).
   const cat: Pic = scanning ? scanPic : phase === "result" && tier ? tier.key : phase === "followers" ? "asmr" : shared && tierByKey(shared.t) ? shared.t : "mascot";
+
+  // The leaderboard: under your share buttons once you have a reading (scrolled to your row), else below the meter.
+  const boardEl = board?.enabled ? (
+        <section className={`mx-board${phase === "result" ? " in-result" : ""}`} aria-labelledby="mx-board-h">
+          <div className="mx-board-head">
+            <h2 id="mx-board-h">Loudest moaners</h2>
+            <p>{board.total.toLocaleString("en-US")} on the board. <span className="mx-claimed-key">✓</span> posted and in the airdrop.</p>
+          </div>
+          {board.rows.length ? (
+            <ol ref={boardList}>
+              {board.rows.map((b, i) => {
+                const t = tierByKey(b.t);
+                const me = res?.result.h.toLowerCase() === b.h.toLowerCase();
+                return (
+                  <li key={b.h} data-me={me || undefined} className={`${me ? "me" : ""}${i < 3 ? ` top top${i + 1}` : ""}`} style={{ ["--c" as string]: t?.color }}>
+                    <span className="mx-rk">{i + 1}</span>
+                    <a className="mx-who" href={`https://x.com/${b.h}`} target="_blank" rel="noopener noreferrer">
+                      {b.a ? <img src={pfp(b.a)} alt="" width={44} height={44} loading="lazy" /> : <span className="mx-nopfp" aria-hidden>😮‍💨</span>}
+                      <span><b>{b.n}{b.post ? <span className="mx-claimed-key" title="Posted: in the airdrop"> ✓</span> : null}</b><small>@{b.h}, {t?.name}</small></span>
+                    </a>
+                    {b.w ? <button type="button" className="mx-wallet" onClick={() => copy(b.w, b.w)} title={`Copy ${b.w}`}>{copied === b.w ? "Copied" : shortWallet(b.w)}</button> : <span className="mx-wallet none">No wallet</span>}
+                    {b.post ? <a className="mx-score" href={b.post} target="_blank" rel="noopener noreferrer" title="See the post">{b.s}<small>dB</small></a> : <span className="mx-score">{b.s}<small>dB</small></span>}
+                  </li>
+                );
+              })}
+            </ol>
+          ) : <p className="mx-empty">No one&apos;s on the board yet. Post your result and take the top spot.</p>}
+        </section>
+  ) : null;
 
   return (
     <>
@@ -428,13 +462,7 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
             <button type="button" className="mx-btn" onClick={() => copy(text, "post")}>{copied === "post" ? "Copied" : "Copy post"}</button>
           </div>
           {posted && <p className="mx-hint" role="status">📎 Your card is saved. Drop it into the post so everyone sees your reading.</p>}
-          <figure className="mx-tweet">
-            <figcaption>
-              {res.result.a ? <img src={pfp(res.result.a)} alt="" width={40} height={40} /> : <span className="mx-nopfp" aria-hidden>😮‍💨</span>}
-              <span><b>{res.result.n}</b><small>@{res.result.h}</small></span>
-            </figcaption>
-            <pre className="mx-post">{text}</pre>
-          </figure>
+          {boardEl}
           </div>
 
           <div className="mx-col">
@@ -488,33 +516,7 @@ export function MaxiTest({ shared }: { shared: { h: string; s: number; t: TierKe
         </section>
       )}
 
-      {board?.enabled && (
-        <section className="mx-board" aria-labelledby="mx-board-h">
-          <div className="mx-board-head">
-            <h2 id="mx-board-h">Loudest moaners</h2>
-            <p>{board.total.toLocaleString("en-US")} on the board. <span className="mx-claimed-key">✓</span> posted and in the airdrop.</p>
-          </div>
-          {board.rows.length ? (
-            <ol>
-              {board.rows.map((b, i) => {
-                const t = tierByKey(b.t);
-                const me = res?.result.h.toLowerCase() === b.h.toLowerCase();
-                return (
-                  <li key={b.h} className={`${me ? "me" : ""}${i < 3 ? ` top top${i + 1}` : ""}`} style={{ ["--c" as string]: t?.color }}>
-                    <span className="mx-rk">{i + 1}</span>
-                    <a className="mx-who" href={`https://x.com/${b.h}`} target="_blank" rel="noopener noreferrer">
-                      {b.a ? <img src={pfp(b.a)} alt="" width={44} height={44} loading="lazy" /> : <span className="mx-nopfp" aria-hidden>😮‍💨</span>}
-                      <span><b>{b.n}{b.post ? <span className="mx-claimed-key" title="Posted: in the airdrop"> ✓</span> : null}</b><small>@{b.h}, {t?.name}</small></span>
-                    </a>
-                    {b.w ? <button type="button" className="mx-wallet" onClick={() => copy(b.w, b.w)} title={`Copy ${b.w}`}>{copied === b.w ? "Copied" : shortWallet(b.w)}</button> : <span className="mx-wallet none">No wallet</span>}
-                    {b.post ? <a className="mx-score" href={b.post} target="_blank" rel="noopener noreferrer" title="See the post">{b.s}<small>dB</small></a> : <span className="mx-score">{b.s}<small>dB</small></span>}
-                  </li>
-                );
-              })}
-            </ol>
-          ) : <p className="mx-empty">No one&apos;s on the board yet. Post your result and take the top spot.</p>}
-        </section>
-      )}
+      {phase !== "result" && boardEl}
 
       <section className="mx-ladder" aria-labelledby="mx-ladder-h">
         <h2 id="mx-ladder-h">The moan ladder</h2>

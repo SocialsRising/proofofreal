@@ -294,13 +294,6 @@
 .mx-cardimg { border: 3px solid var(--ink); border-radius: 20px; box-shadow: 8px 9px 0 var(--ink); transform: rotate(-1.2deg); transition: transform .25s }
 .mx-cardimg:hover { transform: rotate(0) }
 .mx-hint { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--ink); color: var(--ivory); font-weight: 600 }
-.mx-tweet { margin: 0; padding: 14px 16px 16px; border: 2px solid var(--ink); border-radius: 18px; background: #fff }
-.mx-tweet figcaption { display: flex; align-items: center; gap: 10px; margin-bottom: 10px }
-.mx-tweet figcaption img, .mx-tweet .mx-nopfp { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--shell) }
-.mx-tweet figcaption span { display: grid; min-width: 0; line-height: 1.25 }
-.mx-tweet figcaption b, .mx-tweet figcaption small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.mx-tweet figcaption small { color: var(--ink2) }
-.mx-tweet .mx-post { padding: 0; border-radius: 0; background: none; font-size: 1rem }
 
 /* The board: one ivory sheet, medals for the top three. */
 .mx-board ol { padding: 4px 12px; border: 2px solid var(--ink); border-radius: 20px; background: var(--ivory); box-shadow: 6px 7px 0 var(--ink) }
@@ -404,3 +397,8 @@
 /* Disabled buttons read as "not yet", not as a smudge. */
 .mx-btn:disabled, .mx-btn.primary:disabled { opacity: 1; background: transparent; color: var(--ink2); border-style: dashed; box-shadow: none }
 .mx-enter .mx-btn.primary:disabled { background: transparent; color: #A97C94; border-color: #7A4A63 }
+
+/* The board under your share buttons: a scroll box that opens on your row. */
+.mx-board.in-result { margin-top: 6px }
+.mx-board.in-result h2 { font-size: 1.5rem }
+.mx-board.in-result ol { position: relative; max-height: 460px; overflow-y: auto; overscroll-behavior: contain }
