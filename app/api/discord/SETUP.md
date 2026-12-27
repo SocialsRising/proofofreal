@@ -23,3 +23,11 @@ Reminders then post in #elysium-private-alpha on their own at 00:00 / 08:00 / 16
 - Every day at 17:00 UTC (Vercel Cron → `/api/discord/raids`) the bot posts one list and pings the **Raiders** role once. Members join or leave with `/raids` or the button under each raid.
 - Re-run the setup after deploying: it registers `/leaderboard`, `/raid`, `/raids` and creates the **Raiders** role.
 
+## Habit check-ins
+
+- Create a **#personal-growth** channel and give the bot **View Channel** and **Send Messages** there. The name can have emoji in it.
+- Every day at 14:00 UTC / 8 AM Central (Vercel Cron → `/api/discord/habits`) the bot posts a check-in with two buttons and this month's top five. It pings nobody.
+- Members tap **Check in** (or type `/habit`), say what they did in one line, and it posts for everyone with their streak. One a day; the day starts at 10:00 UTC, so evenings count for the right day everywhere.
+- One missed day keeps the streak, two in a row reset it. The leaderboard (`/habitboard`) starts over each month, and the post on the 1st names last month's top three.
+- Links are blocked. Mods can remove a check-in by deleting the bot's message; the count stays.
+- Re-run the setup after deploying: it registers `/habit` and `/habitboard` and checks the channel.

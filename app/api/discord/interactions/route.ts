@@ -1,15 +1,16 @@
 // Discord slash commands for the EARLY server: /checkin, /leaderboard, /region, /montra, /missions (EARLY holders), /gem, /boost,
-// /alerts, /raid, /raids, /help, plus the "Join raids" and "Check in" buttons.
+// /alerts, /raid, /raids, /habit, /habitboard, /help, plus the "Join raids", "Check in" and habit buttons.
 // Discord calls this URL; every request is signature-checked before anything else runs.
 import { after, NextResponse } from "next/server";
 import { CHECKIN_CHANNEL, CHECKIN_COOLDOWN, CREATOR_ROLES, GEM_ALERTS_ROLE, GEM_POSTER_ROLES, HOLDER_ROLES, POST_COOLDOWN, RAID_DIGEST, RAID_HOUR_UTC, RAID_PREFIX, RAID_ROLE, RAID_TOPICS, REGIONS, SITE_MONTRA, STREAK_GRACE, discord, env, findRaidChannel, guildId, guildRoles, kv, roleByName, verifyDiscord, xStatus, type Channel, type Region } from "../_discord";
+import { habitBoard, habitForm, habitSave } from "../_habits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Interaction = {
-  type: number; token: string; guild_id?: string; channel_id?: string;
-  data?: { name: string; custom_id?: string; options?: { name: string; value: string }[] };
+  type: number; token: string; guild_id?: string; channel_id?: string; channel?: { name?: string };
+  data?: { name: string; custom_id?: string; options?: { name: string; value: string }[]; components?: { components?: { custom_id: string; value?: string }[] }[] };
   member?: { user: { id: string; username: string }; roles: string[]; permissions?: string };
 };
 const EPHEMERAL = 64;
@@ -261,12 +262,20 @@ export async function POST(req: Request) {
   let i: Interaction;
   try { i = JSON.parse(body); } catch { return new NextResponse("Bad request", { status: 400 }); }
   if (i.type === 1) return NextResponse.json({ type: 1 }); // Discord's PING
-  if ((i.type !== 2 && i.type !== 3) || !i.data || !i.member) return reply("Use the commands inside the EARLY server.", { ephemeral: true });
+  if ((i.type !== 2 && i.type !== 3 && i.type !== 5) || !i.data || !i.member) return reply("Use the commands inside the EARLY server.", { ephemeral: true });
   if (!i.guild_id || i.guild_id !== (await guildId().catch(() => ""))) return reply("This bot only works in the EARLY server.", { ephemeral: true });
+  if (i.type === 5) { // a form was sent
+    try {
+      if (i.data.custom_id === "habit:save") return await habitSave(i.member.user.id, i.data.components?.[0]?.components?.[0]?.value ?? "");
+    } catch { return reply("That didn't save. Try again in a minute.", { ephemeral: true }); }
+    return reply("That form has expired.", { ephemeral: true });
+  }
   if (i.type === 3) { // buttons on the bot's own posts
     try {
       if (i.data.custom_id === "raids:toggle") return await raidsToggle(i.member.user.id, i.member.roles);
       if (i.data.custom_id === "checkin:go") return await checkin(i.member.user.id, i.channel_id);
+      if (i.data.custom_id === "habit:go") return await habitForm(i.member.user.id);
+      if (i.data.custom_id === "habit:board") return await habitBoard(i.member.user.id, true);
     } catch { return reply("Something went wrong on our side. Try again in a minute.", { ephemeral: true }); }
     return reply("That button has expired.", { ephemeral: true });
   }
@@ -275,6 +284,8 @@ export async function POST(req: Request) {
     switch (i.data.name) {
       case "checkin": return await checkin(user, i.channel_id);
       case "leaderboard": return await leaderboard(user);
+      case "habit": return await habitForm(user, i.channel?.name);
+      case "habitboard": return await habitBoard(user, false);
       case "raids": return await raidsToggle(user, i.member.roles);
       case "raid": {
         const link = String(opt("link") ?? ""), note = String(opt("note") ?? "");
@@ -298,6 +309,8 @@ export async function POST(req: Request) {
           "",
           `**⚔️ \`/raid\`**: queue an X post about ${RAID_TOPICS} for the daily raid (1 per member every 24h). Once a day (~${RAID_HOUR_UTC}:00 UTC) Raiders get one ping with every queued post to like, repost and quote.`,
           "`/raids`: join or leave the Raiders (the daily raid ping)",
+          "",
+          "**🌱 `/habit`**: your daily habit check-in, in the personal growth channel. `/habitboard` shows this month's leaderboard and the longest streaks.",
           "-# Check-ins and missions aren't official Montra airdrop points. Nothing here is financial advice.",
         ].join("\n"), { ephemeral: true });
       case "gem": return await gem(i, String(opt("token") ?? ""), String(opt("thesis") ?? ""));

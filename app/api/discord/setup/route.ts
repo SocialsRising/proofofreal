@@ -2,6 +2,7 @@
 // roles if missing (new roles sit below the bot's, so it can assign them). Authorization: Bearer CRON_SECRET.
 import { NextResponse } from "next/server";
 import { CHECKIN_CHANNEL, GEM_ALERTS_ROLE, RAID_ROLE, REGIONS, authorized, discord, env, findCheckinChannel, findRaidChannel, guildId, guildRoles, kv, roleByName } from "../_discord";
+import { findGrowthChannel } from "../_habits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,6 +40,8 @@ const COMMANDS = [
     ],
   },
   { name: "alerts", description: "Turn pings for new Elysium gems on or off" },
+  { name: "habit", description: "Daily habit check-in: say what you did today and keep your streak" },
+  { name: "habitboard", description: "This month's habit check-in leaderboard and the longest streaks" },
   { name: "help", description: "What the EARLY bot does" },
   {
     name: "missions", description: "Personalized missions (EARLY holders: Hatchling and up)",
@@ -77,6 +80,10 @@ async function setup() {
   }
   const raidCh = findRaidChannel(channels);
   done.push(raidCh && raidCh.id !== ch?.id ? `raids post in #${raidCh.name}` : `raids post in #${raidCh?.name ?? CHECKIN_CHANNEL} (create a #raids channel to give them their own)`);
+  const growth = findGrowthChannel(channels);
+  // Showing "typing…" needs the same permission as posting, so it checks access without leaving a message.
+  const post = growth ? await discord(`/channels/${growth.id}/typing`, { method: "POST" }).then(() => "ok").catch((e: Error) => e.message.slice(0, 120)) : "";
+  done.push(!growth ? "note: no #personal-growth channel found: create it for habit check-ins" : post === "ok" ? `habit check-ins post in #${growth.name}` : `note: found #${growth.name} but can't post there (${post}): allow View Channel + Send Messages`);
   const store = env.kvUrl ? await kv("PING").then(() => "ok").catch((e: Error) => e.message) : "not connected";
   done.push(store === "ok" ? "streak storage: connected" : `note: streak storage ${store}: connect Upstash for Redis in Vercel for streaks + /leaderboard`);
   return NextResponse.json({ ok: true, done });
