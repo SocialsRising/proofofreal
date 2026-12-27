@@ -86,6 +86,17 @@ async function setup() {
   const server = await discord<{ name: string }>(`/guilds/${gid}`).then((g) => g.name).catch(() => "?");
   done.push(`server: ${server} (${gid})`);
   done.push(!growth ? `note: no #personal-growth channel found: create it for habit check-ins. Text channels: ${channels.filter((c) => c.type === 0 || c.type === 5).map((c) => c.name).join(", ").slice(0, 1500)}` : post === "ok" ? `habit check-ins post in #${growth.name}` : `note: found #${growth.name} but can't post there (${post}): allow View Channel + Send Messages`);
+  if (growth && post !== "ok") {
+    // Say who the channel lets in, so it's clear which switch is missing.
+    type Rule = { id: string; type: number; allow: string; deny: string };
+    const me = await discord<{ roles: string[] }>(`/guilds/${gid}/members/${env.appId}`).catch(() => ({ roles: [] as string[] }));
+    const rules = (channels.find((c) => c.id === growth.id) as { permission_overwrites?: Rule[] } | undefined)?.permission_overwrites ?? [];
+    const has = (bits: string, bit: number) => (BigInt(bits) >> BigInt(bit)) % BigInt(2) === BigInt(1);
+    const show = (r: Rule, bit: number) => (has(r.allow, bit) ? "yes" : has(r.deny, bit) ? "no" : "unset");
+    const name = (id: string) => (id === env.appId ? "the bot itself" : id === gid ? "@everyone" : roles.find((r) => r.id === id)?.name ?? "another member");
+    done.push(`bot's roles: ${me.roles.map(name).join(", ") || "none"}`);
+    done.push(`#${growth.name} permissions: ${rules.map((r) => `${name(r.id)} (view ${show(r, 10)}, send ${show(r, 11)})`).join("; ") || "none set"}`);
+  }
   const store = env.kvUrl ? await kv("PING").then(() => "ok").catch((e: Error) => e.message) : "not connected";
   done.push(store === "ok" ? "streak storage: connected" : `note: streak storage ${store}: connect Upstash for Redis in Vercel for streaks + /leaderboard`);
   return NextResponse.json({ ok: true, done });
