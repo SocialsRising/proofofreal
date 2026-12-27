@@ -83,7 +83,9 @@ async function setup() {
   const growth = findGrowthChannel(channels);
   // Showing "typing…" needs the same permission as posting, so it checks access without leaving a message.
   const post = growth ? await discord(`/channels/${growth.id}/typing`, { method: "POST" }).then(() => "ok").catch((e: Error) => e.message.slice(0, 120)) : "";
-  done.push(!growth ? "note: no #personal-growth channel found: create it for habit check-ins" : post === "ok" ? `habit check-ins post in #${growth.name}` : `note: found #${growth.name} but can't post there (${post}): allow View Channel + Send Messages`);
+  const server = await discord<{ name: string }>(`/guilds/${gid}`).then((g) => g.name).catch(() => "?");
+  done.push(`server: ${server} (${gid})`);
+  done.push(!growth ? `note: no #personal-growth channel found: create it for habit check-ins. Text channels: ${channels.filter((c) => c.type === 0 || c.type === 5).map((c) => c.name).join(", ").slice(0, 1500)}` : post === "ok" ? `habit check-ins post in #${growth.name}` : `note: found #${growth.name} but can't post there (${post}): allow View Channel + Send Messages`);
   const store = env.kvUrl ? await kv("PING").then(() => "ok").catch((e: Error) => e.message) : "not connected";
   done.push(store === "ok" ? "streak storage: connected" : `note: streak storage ${store}: connect Upstash for Redis in Vercel for streaks + /leaderboard`);
   return NextResponse.json({ ok: true, done });
