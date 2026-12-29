@@ -22,6 +22,9 @@ const nextConfig: NextConfig = {
     return [
       ...["/incubator", "/incubator/:path*"].map((source) => ({ source, headers: incubatorHeaders })),
       { source: "/api/incubator/:path*", headers: apiHeaders },
+      // The Inkubator (with a k) is its own page and signs launches too.
+      ...["/inkubator", "/inkubator/:path*"].map((source) => ({ source, headers: incubatorHeaders })),
+      { source: "/api/inkubator/:path*", headers: apiHeaders },
     ];
   },
 };
