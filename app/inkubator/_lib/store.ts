@@ -6,6 +6,7 @@ import "server-only";
    inkb:lb               sorted set handle → score, earlier applications win ties
    inkb:w:<wallet>       the handle that signed with this wallet (one wallet, one application)
    inkb:bw:<wallet>      the handle that claimed this boost wallet
+   inkb:ref:<handle>     set of applicants with a locked spot who named this handle as their referrer
    inkb:pid:<post id>    the handle that used this post
    inkb:logo:<id>        a coin logo, kept 2 days until its launch is recorded, then for good
    inkb:coins            sorted set token → launch time
@@ -43,6 +44,7 @@ export const K = {
   board: "inkb:lb",
   wallet: (w: string) => `inkb:w:${w.toLowerCase()}`,
   boost: (w: string) => `inkb:bw:${/^0x/i.test(w) ? w.toLowerCase() : w}`,
+  ref: (h: string) => `inkb:ref:${h.toLowerCase()}`,
   post: (id: string) => `inkb:pid:${id}`,
   logo: (id: string) => `inkb:logo:${id}`,
   coins: "inkb:coins",
@@ -60,9 +62,11 @@ export type App = {
   w: string; signed: boolean; ink: InkStats | null; hold: Holding[];
   boosts: Partial<Record<BoostKey, { w: string; s: BoostState }>>;
   idea: string; post: string;
+  /** X username of whoever referred them, "" if none. Missing on applications from before we asked. */
+  ref?: string;
   parts: Parts; total: number;
 };
-export type Coin = { token: string; name: string; symbol: string; logo: string; creator: string; at: number; split: Split; other: number };
+export type Coin = { token: string; name: string; symbol: string; logo: string; creator: string; at: number; split: Split; other: number; /** X username the creator said referred them */ ref?: string };
 
 /** Earlier applications rank above later ones with the same score. */
 export const boardScore = (score: number, at: number) => score + (4_000_000_000 - at) / 1e11;

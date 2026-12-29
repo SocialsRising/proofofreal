@@ -23,13 +23,15 @@ export const HOOKIT = {
   antiMevId: 47,
 };
 
-/* Where the $CRACK and blue chip shares go. Until a wallet is set, that slider stays locked at 0 and is labelled as
-   coming, so no launch can send fees to a wallet that doesn't exist. Set these in Vercel, then redeploy. */
-const asAddr = (v?: string): Addr | null => (v && /^0x[0-9a-fA-F]{40}$/.test(v.trim()) && !/^0x0{40}$/.test(v.trim()) ? (v.trim() as Addr) : null);
-export const FUNDS = {
-  crack: asAddr(process.env.NEXT_PUBLIC_INKUBATOR_CRACK_FUND),
-  blue: asAddr(process.env.NEXT_PUBLIC_INKUBATOR_BLUE_FUND),
+/* Where the $CRACK and blue chip shares go, in ETH. Both wallets are the team's. The $CRACK wallet can later point both
+   shares of a coin at a distributor contract. Setting one to null locks its slider at 0 and labels it as coming.
+   A coin keeps the wallets it launched with, so changing these only affects new launches. */
+export const FUNDS: { crack: Addr | null; blue: Addr | null } = {
+  crack: "0x0BAA1d111c54eb74092873Fb403b81B898b6E733",
+  blue: "0xb62A2a8E83C3D2798C14871de1d753761363df44",
 };
+/** The $CRACK token on Ink. Fill this in when it's live: the page then shows the address in the fee notes and footer. */
+export const CRACK_TOKEN = null as Addr | null;
 
 /** Coins taken off our list (spam, stolen art). Lower case addresses. They still exist on chain and on Hookit. */
 export const HIDDEN_COINS: string[] = [];

@@ -27,7 +27,8 @@ export const factoryAbi = parseAbi([
 ]);
 export const forwardAbi = parseAbi([
   "function state(address token) view returns (address hook, address controller, address quote, uint256 funded, uint256 paid, uint256 owedTotal, uint256 pending, address[] recipients, uint16[] shares, uint256[] owed)",
-  "function forward(address token)",
+  "function forward(address token) returns (uint256 amount)",
+  "function claimable(address token, address recipient) view returns (uint256 amount)",
 ]);
 export const tokenAbi = parseAbi(["function name() view returns (string)", "function symbol() view returns (string)", "function metadataURI() view returns (string)"]);
 
@@ -101,10 +102,16 @@ export function cleanLink(raw: string, kind: "x" | "web"): string {
   } catch { return ""; }
 }
 
+/** An X username from "@name", "name" or a profile link, or null. */
+export const cleanHandle = (raw: string) => {
+  const s = raw.trim().replace(/^(https?:\/\/)?(www\.|mobile\.)?(x|twitter)\.com\//i, "").replace(/^@/, "").split(/[/?#\s]/)[0];
+  return /^[A-Za-z0-9_]{1,15}$/.test(s) ? s : null;
+};
+
 export const LOGO_ID = /^[0-9a-f]{32}$/;
 export const LOGO_BASE = `${SITE}/api/inkubator/logo/`;
 export const logoUrl = (id: string) => `${LOGO_BASE}${id}`;
-export type Meta = { name: string; symbol: string; description: string; image: string; twitter?: string; website?: string };
+export type Meta = { name: string; symbol: string; description: string; image: string; twitter?: string; website?: string; /** X username the creator named, public like the rest */ referrer?: string };
 
 const b64 = (s: string) => { let out = ""; for (const b of new TextEncoder().encode(s)) out += String.fromCharCode(b); return btoa(out); };
 const unb64 = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));

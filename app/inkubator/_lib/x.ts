@@ -9,10 +9,7 @@ async function get(u: string): Promise<{ j: Record<string, unknown> | null; stat
   } catch { return { j: null, status: 0 }; }
 }
 
-export const cleanHandle = (raw: string) => {
-  const s = raw.trim().replace(/^(https?:\/\/)?(www\.|mobile\.)?(x|twitter)\.com\//i, "").replace(/^@/, "").split(/[/?#\s]/)[0];
-  return /^[A-Za-z0-9_]{1,15}$/.test(s) ? s : null;
-};
+export { cleanHandle } from "./launch";
 
 export type Profile = { handle: string; name: string; avatar: string; x: XStats };
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);

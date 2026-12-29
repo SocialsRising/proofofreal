@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
 import { signMessage } from "wagmi/actions";
 import type { View } from "../_lib/apply";
-import { api, beacon, compact, plainError, usd } from "../_lib/client";
+import { api, beacon, compact, invitedBy, plainError, usd } from "../_lib/client";
 import { PATH, SITE, X_TAG, short } from "../_lib/config";
 import { walletMessage } from "../_lib/message";
 import { BOOSTS, BOOST_EACH, MAX, MAX_BOOST, type BoostKey, type BoostState } from "../_lib/score";
@@ -34,13 +34,13 @@ function Part({ name, got, max, children }: { name: string; got: number; max: nu
 export function CrackPass() {
   const [app, setApp] = useState<View | null>(null), [saved, setSaved] = useState<Saved | null>(null);
   const [handle, setHandle] = useState(""), [url, setUrl] = useState(""), [paste, setPaste] = useState<string | null>(null);
-  const [boost, setBoost] = useState<Partial<Record<BoostKey, string>>>({}), [idea, setIdea] = useState("");
+  const [boost, setBoost] = useState<Partial<Record<BoostKey, string>>>({}), [idea, setIdea] = useState(""), [ref, setRef] = useState(""), [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(""), [err, setErr] = useState<{ at: string; m: string } | null>(null);
   const { address, connector } = useAccount(), openWallet = useOpenWallet();
 
-  const show = (a: View) => { setApp(a); setIdea(a.idea); setBoost(Object.fromEntries(BOOSTS.map((b) => [b.key, a.boosts[b.key]?.w ?? ""]))); };
+  const show = (a: View) => { setApp(a); setIdea(a.idea); setRef(a.ref); setBoost(Object.fromEntries(BOOSTS.map((b) => [b.key, a.boosts[b.key]?.w ?? ""]))); };
   useEffect(() => {
-    beacon("view");
+    beacon("view"); setRef(invitedBy());
     const s = read();
     if (!s) return;
     setBusy("load");
@@ -54,7 +54,7 @@ export function CrackPass() {
   }
   async function save(extra: { x?: string; wallet?: string; sig?: string; issued?: string } = {}) {
     const x = extra.x ?? app?.h ?? handle;
-    const r = await api<{ key: string; app: View }>("apply", { key: saved?.key, x, wallet: extra.wallet ?? app?.wallet ?? "", sig: extra.sig, issued: extra.issued, boosts: boost, idea });
+    const r = await api<{ key: string; app: View }>("apply", { key: saved?.key, x, wallet: extra.wallet ?? app?.wallet ?? "", sig: extra.sig, issued: extra.issued, boosts: boost, idea, ref });
     const s = { key: r.key, x: r.app.h };
     write(s); setSaved(s); show(r.app);
   }
@@ -64,12 +64,13 @@ export function CrackPass() {
     const sig = await signMessage(inkWagmi, { account: address, connector: connector as never, message: walletMessage(app.h, address, issued) });
     await save({ wallet: address, sig, issued }); setPaste(null);
   });
-  const reset = () => { write(null); setSaved(null); setApp(null); setHandle(""); setUrl(""); setBoost({}); setIdea(""); setErr(null); };
+  const reset = () => { write(null); setSaved(null); setApp(null); setHandle(""); setUrl(""); setBoost({}); setIdea(""); setRef(invitedBy()); setErr(null); };
+  const invite = app ? `${SITE}${PATH}?ref=${app.h}` : "";
   const oops = (at: string) => err?.at === at && <p className="err" role="alert">{err.m}</p>;
 
-  const text = app ? `My egg scored ${app.total} on the Inkubator.\n\nI'm applying for the free Crack Pass by @${X_TAG} on Ink.\n\n${app.code}\n${SITE}${PATH}` : "";
+  const text = app ? `My egg scored ${app.total} on the Inkubator.\n\nI'm applying for the free Crack Pass by @${X_TAG} on Ink.\n\n${app.code}\n${invite}` : "";
   const held = app?.hold.filter((h) => h.has || h.nfts) ?? [];
-  const boosted = app ? BOOSTS.filter((b) => (boost[b.key] ?? "").trim() !== (app.boosts[b.key]?.w ?? "")).length > 0 || idea.trim() !== app.idea : false;
+  const boosted = app ? BOOSTS.filter((b) => (boost[b.key] ?? "").trim() !== (app.boosts[b.key]?.w ?? "")).length > 0 || idea.trim() !== app.idea || ref.trim().replace(/^@/, "") !== app.ref : false;
 
   return (
     <section className={`pass ${app ? "scanned" : ""}`} id="crack-pass">
@@ -77,15 +78,15 @@ export function CrackPass() {
       <div className="pass-main">
         {!app ? <>
           <h1>The experimental onchain hub of Ink</h1>
-          <p className="lead">Launch coins you can play with. The Crack Pass is our free mint, and applications are open now.</p>
+          <p className="lead">The Crack Pass is our free mint, and applications are open now. You can also <a href="#launch">launch a coin</a>.</p>
           <form className="scan" onSubmit={(e) => { e.preventDefault(); void run("scan", () => save({ x: handle, wallet: "" })); }}>
-            <label htmlFor="x-handle">Your X handle</label>
-            <div className="scan-row">
-              <input id="x-handle" value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="@inkonchain" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={60} />
-              <button className="btn main" disabled={!!busy}>{busy === "scan" ? "Scanning…" : "Scan my egg"}</button>
+            <div className="pair">
+              <div><label htmlFor="x-handle">Your X handle</label><input id="x-handle" value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="@inkonchain" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={60} /></div>
+              <div><label htmlFor="x-ref">Who referred you? <i>Optional</i></label><input id="x-ref" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Their X username" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={60} /></div>
             </div>
+            <button className="btn main big" disabled={!!busy}>{busy === "scan" ? "Scanning…" : "Scan my egg"}</button>
             {oops("scan")}
-            <p className="fine">No login. We read your public profile and Ethos score, then you can add a wallet. The mint date and supply aren&apos;t set yet, and applying doesn&apos;t guarantee a pass.</p>
+            <p className="fine">No login needed. The mint date and supply aren&apos;t set yet, and applying doesn&apos;t guarantee a pass.</p>
           </form>
         </> : <>
           <div className="who">
@@ -103,16 +104,14 @@ export function CrackPass() {
             <Part name="Ink holdings" got={app.parts.hold} max={MAX.hold}>{app.signed ? (held.length ? held.map((h) => `${h.name}${h.nfts ? ` ${h.nfts} NFT${h.nfts > 1 ? "s" : ""}` : h.usd != null ? ` ${usd(h.usd)}` : ""}`).join(", ") : "None of the six we look for") : "HKT, SENTRY, QUOTRON, WIRED, Thinkers, Templars of the Storm"}</Part>
           </ul>
 
-          <div className="step">
-            <h2>{app.signed ? "Wallet added" : "Add your Ink wallet"}</h2>
-            {app.signed && <p className="soft">{short(app.wallet)} is signed for and counts toward your score.</p>}
+          {(!app.signed || (address && address.toLowerCase() !== app.wallet)) && <div className="step">
+            <h2>{app.signed ? "Use a different wallet?" : "Add your Ink wallet"}</h2>
+            {app.signed && <p className="soft">You signed with {short(app.wallet)}, but {short(address!)} is connected now.</p>}
             {!app.signed && <p className="soft">{app.wallet ? `${short(app.wallet)} is saved for the mint. ` : ""}{app.waiting ? `Sign with it to add ${app.waiting} ${app.waiting === 1 ? "point" : "points"}.` : "Signing is free, sends no transaction and proves the wallet is yours."}</p>}
-            {(!app.signed || (address && address.toLowerCase() !== app.wallet)) && (
-              <div className="step-row">
-                {address ? <button type="button" className="btn main" onClick={sign} disabled={!!busy}>{busy === "wallet" ? "Check your wallet…" : `Sign with ${short(address)}`}</button> : <button type="button" className="btn main" onClick={openWallet}>Connect wallet</button>}
-                {!app.wallet && paste === null && <button type="button" className="btn text" onClick={() => setPaste("")}>Paste an address instead</button>}
-              </div>
-            )}
+            <div className="step-row">
+              {address ? <button type="button" className="btn main" onClick={sign} disabled={!!busy}>{busy === "wallet" ? "Check your wallet…" : `Sign with ${short(address)}`}</button> : <button type="button" className="btn main" onClick={openWallet}>Connect wallet</button>}
+              {!app.wallet && paste === null && <button type="button" className="btn text" onClick={() => setPaste("")}>Paste an address instead</button>}
+            </div>
             {paste !== null && !app.wallet && (
               <form className="scan-row" onSubmit={(e) => { e.preventDefault(); void run("wallet", async () => { await save({ wallet: paste.trim() }); setPaste(null); }); }}>
                 <input value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="0x…" aria-label="Your Ink wallet address" autoComplete="off" autoCapitalize="none" spellCheck={false} />
@@ -120,7 +119,7 @@ export function CrackPass() {
               </form>
             )}
             {oops("wallet")}
-          </div>
+          </div>}
 
           {!app.in && (
             <div className="step">
@@ -139,7 +138,15 @@ export function CrackPass() {
             </div>
           )}
 
-          <details className="step" open={app.in && !app.parts.boost ? true : undefined}>
+          {app.in && (
+            <div className="step">
+              <h2>Invite friends</h2>
+              <p className="soft">{app.invited ? `${app.invited} ${app.invited === 1 ? "person" : "people"} locked a spot and named you.` : "Your link fills in your name as their referrer."} It doesn&apos;t change your score.</p>
+              <button type="button" className="btn line" onClick={() => { navigator.clipboard.writeText(invite).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }, () => window.prompt("Copy your link", invite)); }}>{copied ? "Copied" : "Copy my invite link"}</button>
+            </div>
+          )}
+
+          <details className="step">
             <summary><h2>Boost your score</h2><span className="num">{app.parts.boost} <i>of {MAX_BOOST}</i></span></summary>
             <form className="boosts" onSubmit={(e) => { e.preventDefault(); void run("boost", () => save()); }}>
               <p className="soft">Add wallets you already use. Each one with activity adds {BOOST_EACH} points and can only be used once.</p>
@@ -153,12 +160,16 @@ export function CrackPass() {
                 <label htmlFor="b-idea">What would you build or launch on Ink? <i>Optional, no points</i></label>
                 <textarea id="b-idea" rows={2} maxLength={280} value={idea} onChange={(e) => setIdea(e.target.value)} />
               </div>
+              <div>
+                <label htmlFor="b-ref">Who referred you? <i>Optional, no points</i></label>
+                <input id="b-ref" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Their X username" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={60} />
+              </div>
               <button className="btn line" disabled={!!busy || !boosted}>{busy === "boost" ? "Checking…" : "Save"}</button>
               {oops("boost")}
             </form>
           </details>
 
-          <p className="fine">Your wallets stay private and are only used to score your application and run the mint. {app.in
+          <p className="fine">{app.signed && `Signed with ${short(app.wallet)}. `}Your wallets stay private and are only used to score your application and run the mint. <button type="button" className="link" disabled={!!busy} onClick={() => void run("out", () => save())}>{busy === "out" ? "Checking…" : "Refresh my score"}</button> {app.in
             ? <button type="button" className="link" disabled={!!busy} onClick={() => { if (confirm("Withdraw your application? Your spot and saved wallets are deleted.")) void run("out", async () => { await api("apply", saved, "DELETE"); reset(); }); }}>Withdraw my application</button>
             : <button type="button" className="link" onClick={reset}>Use a different handle</button>}</p>
           {oops("out")}

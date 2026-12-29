@@ -29,6 +29,9 @@ export async function POST(req: Request) {
     if (!fits(x.key, a)) return bad(`That ${x.name} wallet doesn't look right. ${x.chain === "evm" ? "It starts with 0x." : x.chain === "solana" ? "Use your Solana address." : "Use an 0x or a Solana address."}`);
     boosts[x.key] = a;
   }
+  const named = str(b.ref), ref = named ? cleanHandle(named) : "";
+  if (ref === null) return bad("That referrer doesn't look like an X username. Fix it or leave it empty.");
+  if (ref.toLowerCase() === handle.toLowerCase()) return bad("You can't refer yourself. Name someone else or leave it empty.");
   try {
     if (await limited(req, "apply", 20)) return bad("Too many tries. Wait ten minutes and try again.", 429);
     let key = str(b.key);
@@ -40,7 +43,7 @@ export async function POST(req: Request) {
       if (!(await signedBy(handle, wallet as `0x${string}`, str(b.sig), str(b.issued)))) return bad("That signature didn't match the wallet. Sign again.");
       signed = true;
     }
-    const r = await build({ handle, wallet, signed, boosts, idea: cleanText(str(b.idea), 280) }, prev?.app ?? null, key);
+    const r = await build({ handle, wallet, signed, boosts, idea: cleanText(str(b.idea), 280), ref: b.ref === undefined ? prev?.app.ref ?? "" : ref }, prev?.app ?? null, key);
     if ("error" in r) return bad(r.error, r.status);
     if (prev?.in) {
       const c = await commit(r.app);

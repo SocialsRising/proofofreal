@@ -63,7 +63,9 @@ body:has(.inkb) { background: #000; }
 .inkb .scan label { margin: 0; }
 .inkb .scan-row { display: flex; gap: 10px; }
 .inkb .scan-row input { flex: 1; min-width: 0; }
-.inkb .scan .scan-row :is(input, .btn) { min-height: 56px; }
+.inkb .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.inkb .pair > div { display: grid; gap: 8px; min-width: 0; }
+.inkb .scan input { min-height: 56px; }
 
 .inkb .egg-wrap { display: grid; place-items: center; }
 .inkb .egg { position: relative; width: min(100%, 340px); background: none; border: 0; padding: 0; cursor: pointer; border-radius: var(--egg); color: var(--text); font: inherit; }
@@ -222,6 +224,7 @@ body:has(.inkb) { background: #000; }
   .inkb .lead { font-size: 1.08rem; }
   .inkb .scan-row, .inkb .step form.scan-row { flex-direction: column; }
   .inkb .scan-row > * { width: 100%; flex: none; }
+  .inkb .pair { grid-template-columns: 1fr; }
   .inkb .parts { grid-template-columns: 1fr; gap: 18px; }
   .inkb .panel { padding: 20px 16px; border-radius: 22px; }
   .inkb .make-top { grid-template-columns: 104px 1fr; gap: 16px; }
@@ -246,3 +249,6 @@ body:has(.inkb) { background: #000; }
 }
 @media (min-width: 901px) and (min-height: 700px) { .inkb .make { position: sticky; top: 92px; } }
 .inkb .logo-pick canvas { border-color: transparent; background: none; }
+.inkb .narrow { display: grid; gap: 20px; }
+.inkb .foot p { overflow-wrap: anywhere; }
+.inkb :is(.scan, .panel) label + input { margin-top: 0; }

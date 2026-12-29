@@ -36,7 +36,7 @@ export function rescore(a: App) {
   return a;
 }
 
-export type Input = { handle: string; wallet: string; signed: boolean; boosts: Partial<Record<BoostKey, string>>; idea: string };
+export type Input = { handle: string; wallet: string; signed: boolean; boosts: Partial<Record<BoostKey, string>>; idea: string; ref: string };
 /** Looks everything up and returns the application, or the reason it can't. */
 export async function build(i: Input, prev: App | null, key: string): Promise<{ app: App } | { error: string; status: number }> {
   const me = i.handle.toLowerCase(), w = i.wallet.toLowerCase() as Address | "";
@@ -62,7 +62,7 @@ export async function build(i: Input, prev: App | null, key: string): Promise<{ 
     h: p?.handle ?? eth?.handle ?? prev?.h ?? i.handle, name: p?.name || eth?.name || prev?.name || "", avatar: p?.avatar || eth?.avatar || prev?.avatar || "", code: prev?.code ?? newCode(), at: prev?.at ?? now, upd: now, kh: sha(key),
     // Newest reading first, then what we already had. Ethos knows when an account was made even if X lookups don't.
     x: { created: p?.x.created ?? prev?.x.created ?? eth?.created ?? null, followers: p?.x.followers ?? prev?.x.followers ?? null, posts: p?.x.posts ?? prev?.x.posts ?? null },
-    ethos: eth === undefined ? prev?.ethos ?? null : eth?.score ?? null, w, signed: !!w && i.signed, ink: stats, hold: hold ?? [], boosts: Object.fromEntries(checked), idea: i.idea, post: prev?.post ?? "",
+    ethos: eth === undefined ? prev?.ethos ?? null : eth?.score ?? null, w, signed: !!w && i.signed, ink: stats, hold: hold ?? [], boosts: Object.fromEntries(checked), idea: i.idea, ref: i.ref, post: prev?.post ?? "",
     parts: { x: 0, ethos: 0, ink: 0, hold: 0, post: 0, boost: 0 }, total: 0,
   }) };
 }
@@ -92,21 +92,22 @@ export async function commit(a: App): Promise<{ first: boolean } | { error: stri
     const keep = new Set(BOOSTS.flatMap((b) => (a.boosts[b.key]?.s === "ok" ? [K.boost(a.boosts[b.key]!.w)] : [])));
     for (const b of BOOSTS) { const x = old.boosts[b.key]; if (x?.s === "ok" && !keep.has(K.boost(x.w))) await release(K.boost(x.w), h); }
   }
-  await kvMany([["HSET", K.apps, h, JSON.stringify(a)], ["ZADD", K.board, boardScore(a.total, Math.floor(a.at / 1000)), h]]);
+  if (old?.ref && old.ref.toLowerCase() !== a.ref?.toLowerCase()) await kv("SREM", K.ref(old.ref), h);
+  await kvMany([["HSET", K.apps, h, JSON.stringify(a)], ["ZADD", K.board, boardScore(a.total, Math.floor(a.at / 1000)), h], ...(a.ref ? [["SADD", K.ref(a.ref), h]] : [])]);
   return { first: !old };
 }
 export async function withdraw(a: App) {
   const h = a.h.toLowerCase();
-  await kvMany([["HDEL", K.apps, h], ["ZREM", K.board, h]]);
+  await kvMany([["HDEL", K.apps, h], ["ZREM", K.board, h], ...(a.ref ? [["SREM", K.ref(a.ref), h]] : [])]);
   if (a.signed) await release(K.wallet(a.w), h);
   for (const b of BOOSTS) { const x = a.boosts[b.key]; if (x?.s === "ok") await release(K.boost(x.w), h); }
 }
 
-export type View = Pick<App, "h" | "name" | "avatar" | "code" | "x" | "ethos" | "signed" | "ink" | "hold" | "boosts" | "idea" | "post" | "parts" | "total"> & { wallet: string; in: boolean; /** points waiting for a signature */ waiting: number; rank: number | null; of: number | null; tag: string };
+export type View = Pick<App, "h" | "name" | "avatar" | "code" | "x" | "ethos" | "signed" | "ink" | "hold" | "boosts" | "idea" | "post" | "parts" | "total"> & { wallet: string; in: boolean; /** points waiting for a signature */ waiting: number; rank: number | null; of: number | null; tag: string; ref: string; /** people with a locked spot who named this applicant */ invited: number };
 /** What the applicant sees about their own application. Only ever sent to the browser that holds its key. */
 export async function view(a: App, isIn: boolean): Promise<View> {
-  const [r, n] = isIn ? ((await kvMany([["ZREVRANK", K.board, a.h.toLowerCase()], ["ZCARD", K.board]])) as (number | null)[]) : [null, null];
+  const [r, n, inv] = isIn ? ((await kvMany([["ZREVRANK", K.board, a.h.toLowerCase()], ["ZCARD", K.board], ["SCARD", K.ref(a.h)]])) as (number | null)[]) : [null, null, 0];
   const all = a.w && !a.signed ? tally({ x: null, ethos: null, ink: a.ink, hold: a.hold, posted: false, boosts: {} }).total : 0;
   const { h, name, avatar, code, x, ethos: e, signed, ink: i, hold, boosts, idea, post, parts, total } = a;
-  return { h, name, avatar, code, x, ethos: e, signed, ink: i, hold, boosts, idea, post, parts, total, wallet: a.w, in: isIn, waiting: all, rank: r == null ? null : Number(r) + 1, of: n == null ? null : Number(n), tag: X_TAG };
+  return { h, name, avatar, code, x, ethos: e, signed, ink: i, hold, boosts, idea, post, parts, total, wallet: a.w, in: isIn, waiting: all, rank: r == null ? null : Number(r) + 1, of: n == null ? null : Number(n), tag: X_TAG, ref: a.ref ?? "", invited: Number(inv ?? 0) };
 }

@@ -5,10 +5,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { parseEventLogs, type Address, type Hex } from "viem";
 import { useAccount } from "wagmi";
 import { readContract, simulateContract, switchChain, waitForTransactionReceipt, writeContract } from "wagmi/actions";
-import { api, beacon, drawEgg, eggBlob, eth, plainError, shrink } from "../_lib/client";
+import { api, beacon, drawEgg, eggBlob, eth, invitedBy, plainError, shrink } from "../_lib/client";
 import { EXPLORER, FUNDS, HOOKIT, INK_ID, LINKS, X_TAG, ZERO, short } from "../_lib/config";
 import { defaultSplit, pct, total, type Split } from "../_lib/fees";
-import { FIRST_BUYS, cleanLink, cleanName, cleanText, cleanTicker, factoryAbi, firstBuyWei, launchArgs, logoUrl, metadataUri } from "../_lib/launch";
+import { FIRST_BUYS, cleanHandle, cleanLink, cleanName, cleanText, cleanTicker, factoryAbi, firstBuyWei, launchArgs, logoUrl, metadataUri } from "../_lib/launch";
 import { inkWagmi } from "../_lib/wagmi";
 import { OPEN, SplitList, SplitPanel } from "./Split";
 import { Sheet, useOpenWallet } from "./Wallet";
@@ -30,7 +30,7 @@ type Stage = "review" | "upload" | "check" | "sign" | "wait" | "slow" | "done";
 const SAY: Partial<Record<Stage, string>> = { upload: "Saving your logo…", check: "Testing the launch…", sign: "Confirm in your wallet", wait: "Launching on Ink…" };
 
 export function Launch() {
-  const [name, setName] = useState(""), [ticker, setTicker] = useState(""), [about, setAbout] = useState(""), [xLink, setX] = useState(""), [web, setWeb] = useState("");
+  const [name, setName] = useState(""), [ticker, setTicker] = useState(""), [about, setAbout] = useState(""), [xLink, setX] = useState(""), [web, setWeb] = useState(""), [ref, setRef] = useState("");
   const [logo, setLogo] = useState<{ blob: Blob; src: string } | null>(null), [split, setSplit] = useState<Split>(() => defaultSplit(OPEN)), [buy, setBuy] = useState(0);
   const [costs, setCosts] = useState<{ fee: bigint; mcap: bigint } | null>(null), [err, setErr] = useState(""), [formErr, setFormErr] = useState("");
   const [open, setOpen] = useState(false), [stage, setStage] = useState<Stage>("review"), [tx, setTx] = useState<Hex | null>(null), [coin, setCoin] = useState<{ token: Address; symbol: string; listed: boolean } | null>(null);
@@ -44,10 +44,11 @@ export function Launch() {
     ]);
     const c = { fee, mcap }; setCosts(c); return c;
   };
-  useEffect(() => { loadCosts().catch(() => {}); }, []);
+  useEffect(() => { setRef(invitedBy()); loadCosts().catch(() => {}); }, []);
   useEffect(() => { if (!logo && egg.current) { const c = egg.current; drawEgg(c, ticker); document.fonts?.ready.then(() => drawEgg(c, ticker)); } }, [ticker, logo, open]);
 
   const links = useMemo(() => ({ x: cleanLink(xLink, "x"), web: cleanLink(web, "web") }), [xLink, web]);
+  const referrer = cleanHandle(ref);
   const cost = costs ? costs.fee + firstBuyWei(costs.mcap, buy) : null;
   const working = stage !== "review" && stage !== "done" && stage !== "slow";
 
@@ -63,6 +64,7 @@ export function Launch() {
     if (!ticker) return setFormErr("Give your coin a ticker.");
     if (xLink.trim() && !links.x) return setFormErr("That X link doesn't look right. Use a handle or an x.com link.");
     if (web.trim() && !links.web) return setFormErr("That website doesn't look right. It needs to start with https://.");
+    if (ref.trim() && !referrer) return setFormErr("That referrer doesn't look like an X username. Fix it or leave it empty.");
     setErr(""); setCoin(null); setTx(null); setStage("review"); setOpen(true); beacon("launch_review");
     loadCosts().catch(() => {});
   }
@@ -80,7 +82,7 @@ export function Launch() {
       if (!up.ok || !got?.id) throw new Error(got?.error ?? "Your logo didn't upload. Try again.");
       setStage("check");
       const { fee, mcap } = await loadCosts(), firstBuy = firstBuyWei(mcap, buy), symbol = ticker;
-      const uri = metadataUri({ name: name.trim(), symbol, description: cleanText(about, 280), image: logoUrl(got.id), ...(links.x && { twitter: links.x }), ...(links.web && { website: links.web }) });
+      const uri = metadataUri({ name: name.trim(), symbol, description: cleanText(about, 280), image: logoUrl(got.id), ...(links.x && { twitter: links.x }), ...(links.web && { website: links.web }), ...(referrer && { referrer }) });
       // A dry run against the live contract: if this would fail, stop before the wallet asks for anything.
       const { request } = await simulateContract(inkWagmi, { address: HOOKIT.factory, abi: factoryAbi, functionName: "launch", args: [launchArgs({ name: name.trim(), symbol, uri, split, funds: FUNDS, firstBuy })], value: fee + firstBuy, account: address, chainId: INK_ID, connector: connector as never });
       setStage("sign"); beacon("launch_sign");
@@ -124,6 +126,7 @@ export function Launch() {
             <legend>Buy some yourself at launch</legend>
             <div className="chips">{FIRST_BUYS.map((b) => <button key={b} type="button" aria-pressed={buy === b} onClick={() => setBuy(b)}><b>{["None", "Small", "Max"][FIRST_BUYS.indexOf(b)]}</b><span>{b ? `About ${pct(b)}${costs ? `, ${eth(firstBuyWei(costs.mcap, b))}` : ""}` : "Just launch"}</span></button>)}</div>
           </fieldset>
+          <div><label htmlFor="c-ref">Who referred you? <i>Optional, public</i></label><input id="c-ref" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Their X username" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={60} /></div>
           <details className="more">
             <summary>Add a description or links</summary>
             <div><label htmlFor="c-about">Description</label><textarea id="c-about" rows={2} maxLength={280} value={about} onChange={(e) => setAbout(e.target.value)} placeholder="What's the game?" /></div>
@@ -162,6 +165,8 @@ export function Launch() {
             <li>You pay {cost != null ? eth(cost) : "the launch fee"}{buy && costs ? `, including your ${eth(firstBuyWei(costs.mcap, buy))} first buy` : ""}, plus gas.</li>
             <li>1 billion coins, paired with ETH, starting at about a $5,000 market value.</li>
             <li>Early buyers pay an extra fee that starts at 50% and fades to zero in 30 seconds. It slows bots down, and goes 60% to you, 10% to HKT holders and 30% to Hookit.</li>
+            {split.crack + split.blue > 0 && <li>{split.crack && split.blue ? "The $CRACK and blue chip shares go in ETH to wallets" : `The ${split.crack ? "$CRACK" : "blue chip"} share goes in ETH to a wallet`} run by our team. Nothing is bought or shared out automatically yet.</li>}
+            {referrer && <li>You named @{referrer} as your referrer. That&apos;s public and permanent.</li>}
             <li>The name, logo and {pct(total(split))} fee can&apos;t be changed later.</li>
           </ul>
           <button type="button" className="btn main big wide" onClick={go} disabled={working}>{SAY[stage] ?? (address ? "Launch in your wallet" : "Connect wallet")}</button>

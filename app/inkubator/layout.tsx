@@ -3,7 +3,7 @@ import { Onest, Unbounded } from "next/font/google";
 import "./inkubator.css";
 import { Providers } from "./_components/Providers";
 import { WalletButton, WalletProvider } from "./_components/Wallet";
-import { BRAND, LINKS, PATH, SITE } from "./_lib/config";
+import { BRAND, CRACK_TOKEN, EXPLORER, LINKS, PATH, SITE } from "./_lib/config";
 
 const display = Unbounded({ subsets: ["latin"], weight: ["600", "700"], variable: "--f-display", display: "swap" });
 const body = Onest({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--f-body", display: "swap" });
@@ -30,7 +30,7 @@ export default function InkubatorLayout({ children }: { children: React.ReactNod
           </header>
           {children}
           <footer className="foot">
-            <p>Made by <a href={LINKS.x} target="_blank" rel="noopener noreferrer">Socials Rising</a>. Launches run on <a href={LINKS.hookitDocs} target="_blank" rel="noopener noreferrer">Hookit&apos;s</a> public contracts on Ink. We aren&apos;t part of Hookit or Ink.</p>
+            <p>Made by <a href={LINKS.x} target="_blank" rel="noopener noreferrer">Socials Rising</a>. Launches run on <a href={LINKS.hookitDocs} target="_blank" rel="noopener noreferrer">Hookit&apos;s</a> public contracts on Ink. We aren&apos;t part of Hookit or Ink.<br />{CRACK_TOKEN ? <>$CRACK is at <a href={`${EXPLORER}/token/${CRACK_TOKEN}`} target="_blank" rel="noopener noreferrer">{CRACK_TOKEN}</a>. Any other address is fake.</> : "$CRACK isn't live yet. Its address will be posted here, so don't trust any other."}</p>
             <p>Coins here are made by the people who launch them, and we don&apos;t review them first. They can lose all their value. Fees and holder payouts depend on trading, which can stop at any time. Nothing here is financial advice.</p>
           </footer>
         </WalletProvider>

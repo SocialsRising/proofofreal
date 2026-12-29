@@ -1,6 +1,6 @@
 "use client";
 /* The fee split: one bar, one row per receiver, sliders for the parts a creator can change. */
-import { FUNDS, short } from "../_lib/config";
+import { CRACK_TOKEN, EXPLORER, FUNDS, short } from "../_lib/config";
 import { MAX_EXTRA, MAX_TOTAL, PRESETS, STEP, extra, maxFor, pct, presetOpen, rows, setShare, total, type Dest, type Open, type Row, type Split as S } from "../_lib/fees";
 
 export const OPEN: Open = { crack: !!FUNDS.crack, blue: !!FUNDS.blue };
@@ -65,12 +65,12 @@ export function SplitPanel({ split, onChange }: { split: S; onChange: (s: S) => 
       <details className="how">
         <summary>How each share gets paid</summary>
         <dl>
-          <dt>You</dt><dd>Your share builds up in ETH. Claim it on Hookit any time with the wallet you launched from.</dd>
-          <dt>Your coin&apos;s holders</dt><dd>Hookit splits it by how much each wallet holds, up to once an hour while the coin is trading. Holders claim their ETH on Hookit. It&apos;s paid in ETH, not in your coin, and there&apos;s nothing to pay out when nobody trades.</dd>
-          <dt>$CRACK</dt><dd>{OPEN.crack ? <>Sent in ETH to a fund wallet run by our team. There is no automatic $CRACK buy or payout to holders yet. We can later point this share at a contract that does it.</> : <>Off for now. $CRACK has no contract yet, so no launch can send fees to it.</>}</dd>
-          <dt>Ink blue chips</dt><dd>{OPEN.blue ? <>Sent in ETH to a second fund wallet run by our team, set aside for HKT, SENTRY, QUOTRON and WIRED. Those projects don&apos;t run it.</> : <>Off for now. It&apos;s meant for HKT, SENTRY, QUOTRON and WIRED, and opens with $CRACK.</>}</dd>
+          <dt>You</dt><dd>In ETH. Claim it on Hookit any time with the wallet you launched from.</dd>
+          <dt>Your coin&apos;s holders</dt><dd>In ETH, not in your coin. Hookit splits it by how much each wallet holds, up to once an hour while people trade, and holders claim it there.</dd>
+          <dt>$CRACK</dt><dd>{OPEN.crack ? <>Sent in ETH to a wallet run by our team. {CRACK_TOKEN ? <a href={`${EXPLORER}/token/${CRACK_TOKEN}`} target="_blank" rel="noopener noreferrer">$CRACK is at {short(CRACK_TOKEN)}</a> : "$CRACK isn't live yet"}. Nothing buys it or pays its holders automatically yet.</> : <>Off for now. $CRACK has no contract yet, so no launch can send fees to it.</>}</dd>
+          <dt>Ink blue chips</dt><dd>{OPEN.blue ? <>Sent in ETH to a second team wallet, set aside for HKT, SENTRY, QUOTRON and WIRED. Those projects don&apos;t run it.</> : <>Off for now. It&apos;s meant for HKT, SENTRY, QUOTRON and WIRED, and opens with $CRACK.</>}</dd>
           <dt>HKT holders and Hookit</dt><dd>Part of Hookit&apos;s fixed 1% on every coin, along with your first 0.6%.</dd>
-          {(OPEN.crack || OPEN.blue) && <><dt>What we can change</dt><dd>Only where the $CRACK and blue chip shares are sent. We can&apos;t change your fee, your share, your coin or its liquidity.</dd></>}
+          {(OPEN.crack || OPEN.blue) && <><dt>What we can change</dt><dd>Only where the $CRACK and blue chip shares go, for example to a contract that buys and shares them out. We can&apos;t change your fee, your share, your coin or its liquidity.</dd></>}
         </dl>
       </details>
     </div>

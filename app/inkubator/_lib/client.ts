@@ -1,5 +1,7 @@
 /* Browser helpers: funnel beacon, API calls, logo shrinking and the default egg logo. */
 
+import { cleanHandle } from "./launch";
+
 const BEACON = "https://www.socialsengine.io/api/t";
 const sent = new Set<string>();
 /** Tells the daily funnel report a step happened, at most once per page load. Sends no personal data. */
@@ -7,6 +9,16 @@ export function beacon(step: "view" | "post_click" | "launch_review" | "launch_s
   if (sent.has(step) || typeof navigator === "undefined" || location.hostname !== "proofofreal.app") return;
   sent.add(step);
   try { navigator.sendBeacon(BEACON, JSON.stringify({ app: "inkubator", step })); } catch {}
+}
+
+const REF = "inkb-ref";
+/** The X username from an invite link (?ref=name), remembered so it survives a reload or a wallet app. */
+export function invitedBy(): string {
+  try {
+    const link = cleanHandle(new URLSearchParams(location.search).get("ref") ?? "");
+    if (link) localStorage.setItem(REF, link);
+    return link ?? cleanHandle(localStorage.getItem(REF) ?? "") ?? "";
+  } catch { return ""; }
 }
 
 export async function api<T>(path: string, data?: unknown, method = "POST"): Promise<T> {

@@ -7,7 +7,7 @@ import { FUNDS, HIDDEN_COINS, HOOKIT } from "../../../inkubator/_lib/config";
 import { MAX_TOTAL, total } from "../../../inkubator/_lib/fees";
 import { bad, body, limited, ok, sameOrigin, str } from "../../../inkubator/_lib/guard";
 import { ink } from "../../../inkubator/_lib/ink";
-import { cleanName, cleanTicker, factoryAbi, forwardAbi, ourLogo, readMetadata, readSplit, tokenAbi } from "../../../inkubator/_lib/launch";
+import { cleanHandle, cleanName, cleanTicker, factoryAbi, forwardAbi, ourLogo, readMetadata, readSplit, tokenAbi } from "../../../inkubator/_lib/launch";
 import { K, count, kv, kvMany, storeOn, type Coin } from "../../../inkubator/_lib/store";
 
 export const runtime = "nodejs";
@@ -29,14 +29,20 @@ async function numbers(token: string): Promise<Live> {
   } catch { return hit?.v ?? { marketCap: null, volume24h: null }; }
 }
 
-export async function GET() {
+/** `?all=1` lists every coin without prices, for the team's payout tool. */
+export async function GET(req: Request) {
   if (!storeOn()) return ok({ coins: [], count: 0 });
   try {
     const list = (await kv<string[]>("ZREVRANGE", K.coins, 0, 199)).filter((t) => !HIDDEN_COINS.includes(t));
-    const show = list.slice(0, 24);
+    const all = new URL(req.url).searchParams.has("all"), show = all ? list : list.slice(0, 24);
     const raw = show.length ? await kv<(string | null)[]>("HMGET", K.coin, ...show) : [];
-    const coins = raw.flatMap((r) => (r ? [JSON.parse(r) as Coin] : []));
-    const nums = await Promise.all(coins.map((c) => numbers(c.token.toLowerCase())));
+    const coins = raw.flatMap((r) => {
+      if (!r) return [];
+      const c = JSON.parse(r) as Coin;
+      delete c.ref; // whoever is named didn't agree to be shown here, so only the owner export has it
+      return [c];
+    });
+    const nums = all ? [] : await Promise.all(coins.map((c) => numbers(c.token.toLowerCase())));
     return NextResponse.json({ coins: coins.map((c, i) => ({ ...c, ...nums[i] })), count: list.length }, { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120" } });
   } catch { return bad("Couldn't load launches. Try again in a minute.", 503); }
 }
@@ -59,11 +65,11 @@ export async function POST(req: Request) {
       ink.readContract({ address: token, abi: tokenAbi, functionName: "metadataURI" }),
       ink.readContract({ address: HOOKIT.feeForward, abi: forwardAbi, functionName: "state", args: [token] }).then((s) => ({ recipients: s[7] as readonly Address[], shares: s[8] })).catch(() => null),
     ]);
-    const logo = ourLogo(readMetadata(uri));
+    const meta = readMetadata(uri), logo = ourLogo(meta);
     if (info.token.toLowerCase() !== key || !logo || !(await kv<number>("EXISTS", K.logo(logo)))) return bad("That coin wasn't launched from the Inkubator.", 403);
     const { split, other } = readSplit(info.bitmask, fwd, FUNDS);
     if (other || total(split) > MAX_TOTAL) return bad("That coin's fees weren't set by the Inkubator.", 403);
-    const coin: Coin = { token, name: cleanName(name), symbol: cleanTicker(symbol), logo, creator: info.creator, at: Number(info.launchedAt), split, other };
+    const coin: Coin = { token, name: cleanName(name), symbol: cleanTicker(symbol), logo, creator: info.creator, at: Number(info.launchedAt), split, other, ref: (typeof meta?.referrer === "string" && cleanHandle(meta.referrer)) || undefined };
     const [added] = await kvMany([["HSETNX", K.coin, key, JSON.stringify(coin)], ["ZADD", K.coins, "NX", coin.at, key], ["PERSIST", K.logo(logo)]]);
     if (Number(added) === 1) await count("launched");
     return ok({ ok: true });
