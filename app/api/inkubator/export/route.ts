@@ -1,4 +1,5 @@
-// Every confirmed Crack Pass application, or every coin with ?what=coins, as a CSV for the owner only. Send the key in a header:
+// Every confirmed Crack Card application as a CSV for the owner only. ?what=coins gives the coins, and ?what=allowlist gives
+// just the wallets for OpenSea, best score first (&top=500 for the first 500). Send the key in a header:
 // "Authorization: Bearer <INKUBATOR_SECRET, or CRON_SECRET>". Holds wallets, so it is never linked or cached.
 import { createHash, timingSafeEqual } from "node:crypto";
 import { HOLDINGS } from "../../../inkubator/_lib/config";
@@ -25,7 +26,7 @@ const cell = (v: string | number | null | undefined) => {
 };
 const plain = (status: number, s: string) => new Response(s, { status, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" } });
 
-const csv = (name: string, lines: string[]) => new Response(`\ufeff${lines.join("\n")}\n`, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}-${new Date().toISOString().slice(0, 10)}.csv"`, "Cache-Control": "no-store" } });
+const csv = (name: string, lines: string[], mark = "\ufeff") => new Response(`${mark}${lines.join("\n")}\n`, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}-${new Date().toISOString().slice(0, 10)}.csv"`, "Cache-Control": "no-store" } });
 
 export async function POST(req: Request) {
   if (!storeOn()) return plain(503, "The store isn't connected.");
@@ -42,7 +43,12 @@ export async function POST(req: Request) {
     const [order, all] = (await kvMany([["ZREVRANGE", K.board, 0, -1], ["HGETALL", K.apps]])) as [string[], string[]];
     const map = new Map<string, App>();
     for (let i = 0; i < all.length; i += 2) map.set(all[i], JSON.parse(all[i + 1]) as App);
-    const head = ["rank", "handle", "name", "score", "x_points", "ethos_points", "ink_points", "holding_points", "post_points", "boost_points", "followers", "x_joined", "ethos", "wallet", "wallet_signed", "ink_txs", "active_since_days", ...HOLDINGS.flatMap((h) => [`${h.key}_usd`, ...(h.nft ? [`${h.key}_nfts`] : [])]), ...BOOSTS.flatMap((b) => [`${b.key}_wallet`, `${b.key}_check`]), "idea", "referred_by", "people_referred", "post", "applied_utc", "updated_utc"];
+    if (new URL(req.url).searchParams.get("what") === "allowlist") {
+      // OpenSea wants one wallet per line, no header and no repeats.
+      const top = Number(new URL(req.url).searchParams.get("top")) || Infinity;
+      return csv("crack-card-allowlist", [...new Set(order.flatMap((h) => map.get(h)?.w || []))].slice(0, top), "");
+    }
+    const head = ["rank", "handle", "name", "score", "x_points", "ethos_points", "ink_points", "holding_points", "post_points", "trading_points", "past_post_points", "followers", "x_joined", "ethos", "wallet", "wallet_signed", "ink_txs", "active_since_days", ...HOLDINGS.flatMap((h) => [`${h.key}_usd`, ...(h.nft ? [`${h.key}_nfts`] : [])]), ...BOOSTS.flatMap((b) => [`${b.key}_wallet`, `${b.key}_check`, `${b.key}_txs`]), "pump_trading_record", "past_ink_posts", "joke", "worst_trade", "idea", "notes", "referred_by", "people_referred", "post", "applied_utc", "updated_utc"];
     const brought = new Map<string, number>();
     for (const a of map.values()) if (a.ref) brought.set(a.ref.toLowerCase(), (brought.get(a.ref.toLowerCase()) ?? 0) + 1);
     const lines = [head.join(",")];
@@ -50,10 +56,10 @@ export async function POST(req: Request) {
       const a = map.get(h);
       if (!a) return;
       const held = new Map(a.hold.map((x) => [x.key, x]));
-      lines.push([i + 1, a.h, a.name, a.total, a.parts.x, a.parts.ethos, a.parts.ink, a.parts.hold, a.parts.post, a.parts.boost, a.x.followers, a.x.created ? new Date(a.x.created).toISOString().slice(0, 10) : "", a.ethos, a.w, a.w ? (a.signed ? "yes" : "no") : "", a.ink?.txs, a.ink?.since,
+      lines.push([i + 1, a.h, a.name, a.total, a.parts.x, a.parts.ethos, a.parts.ink, a.parts.hold, a.parts.post, a.parts.boost, a.parts.past ?? 0, a.x.followers, a.x.created ? new Date(a.x.created).toISOString().slice(0, 10) : "", a.ethos, a.w, a.w ? (a.signed ? "yes" : "no") : "", a.ink?.txs, a.ink?.since,
         ...HOLDINGS.flatMap((x) => { const g = held.get(x.key); return [g?.usd ?? (g?.has ? "held, no price" : ""), ...(x.nft ? [g?.nfts ?? ""] : [])]; }),
-        ...BOOSTS.flatMap((b) => [a.boosts[b.key]?.w ?? "", a.boosts[b.key]?.s ?? ""]), a.idea, a.ref ?? "", brought.get(h) ?? 0, a.post, new Date(a.at).toISOString(), new Date(a.upd).toISOString()].map(cell).join(","));
+        ...BOOSTS.flatMap((b) => [a.boosts[b.key]?.w ?? "", a.boosts[b.key]?.s ?? "", a.boosts[b.key]?.n]), a.boosts.pump?.pump == null ? "" : a.boosts.pump.pump ? "yes" : "no", (a.past ?? []).filter((p) => p.s === "ok").map((p) => `https://x.com/${a.h}/status/${p.id}`).join(" "), a.joke, a.story, a.idea, a.notes, a.ref ?? "", brought.get(h) ?? 0, a.post, new Date(a.at).toISOString(), new Date(a.upd).toISOString()].map(cell).join(","));
     });
-    return csv("crack-pass", lines);
+    return csv("crack-card", lines);
   } catch { return plain(503, "The store didn't answer. Try again."); }
 }

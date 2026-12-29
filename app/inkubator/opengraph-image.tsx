@@ -1,14 +1,13 @@
 /* The picture X and chat apps show when someone shares the page. */
 import { ImageResponse } from "next/og";
-import { EGG } from "./_lib/client";
+import { CRACKS } from "./_lib/cracks";
 
 export const runtime = "nodejs";
-export const alt = "Inkubator, the experimental onchain hub of Ink. Crack Pass applications are open.";
+export const alt = "Inkubator, the experimental onchain hub of Ink. Get your Ink Credit Score and apply for the free Crack Card mint.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const CRACKS = ["M160 120L146 150L170 172L150 204L166 226", "M166 226L196 238L206 268L236 276L246 304", "M150 204L118 214L108 244L78 250L64 282", "M170 172L204 160L218 130L248 142"];
-const egg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 400" width="432" height="540"><defs><radialGradient id="b" cx=".34" cy=".26" r=".9"><stop offset="0" stop-color="#6a35db"/><stop offset=".45" stop-color="#32137a"/><stop offset="1" stop-color="#0c0320"/></radialGradient></defs><path d="${EGG}" fill="url(#b)" stroke="#8a55ff" stroke-width="4"/>${CRACKS.map((d) => `<path d="${d}" fill="none" stroke="#f6b026" stroke-opacity=".28" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#ffd98a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`).join("")}</svg>`;
+const card = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 648 412" width="1040" height="672"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a26c4"/><stop offset=".45" stop-color="#24104f"/><stop offset="1" stop-color="#0c0320"/></linearGradient><clipPath id="c"><rect width="640" height="404" rx="34"/></clipPath></defs><rect width="640" height="404" rx="34" fill="url(#b)" stroke="#8a55ff" stroke-width="4"/><rect x="44" y="96" width="78" height="58" rx="12" fill="#f6b026"/><g clip-path="url(#c)">${CRACKS.map(([, d]) => `<path d="${d}" fill="none" stroke="#f6b026" stroke-opacity=".28" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#ffd98a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`).join("")}</g></svg>`;
 
 /** The page's headline font, from Google Fonts. Falls back to the built-in font if it can't be reached. */
 async function font() {
@@ -22,12 +21,12 @@ async function font() {
 export default async function Image() {
   const data = await font();
   return new ImageResponse(
-    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", background: "#000", color: "#f6f1ff", padding: "0 56px 0 72px", fontFamily: data ? "Unbounded" : undefined }}>
-      <div style={{ display: "flex", flexDirection: "column", width: 640 }}>
-        <div style={{ fontSize: 54, lineHeight: 1.14, letterSpacing: -2 }}>The experimental onchain hub of Ink</div>
-        <div style={{ fontSize: 28, lineHeight: 1.4, color: "#cbb4ff", marginTop: 32 }}>Crack Pass applications are open</div>
+    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", background: "#000", color: "#f6f1ff", padding: "0 60px 0 64px", fontFamily: data ? "Unbounded" : undefined }}>
+      <div style={{ display: "flex", flexDirection: "column", width: 520 }}>
+        <div style={{ fontSize: 54, lineHeight: 1.14, letterSpacing: -2 }}>What&apos;s your Ink Credit Score?</div>
+        <div style={{ fontSize: 28, lineHeight: 1.4, color: "#cbb4ff", marginTop: 32 }}>Apply for the free Crack Card</div>
       </div>
-      <img alt="" width={432} height={540} src={`data:image/svg+xml;base64,${Buffer.from(egg).toString("base64")}`} />
+      <img alt="" width={520} height={336} src={`data:image/svg+xml;base64,${Buffer.from(card).toString("base64")}`} style={{ transform: "rotate(-7deg)" }} />
     </div>,
     { ...size, fonts: data ? [{ name: "Unbounded", data, weight: 700, style: "normal" }] : undefined },
   );

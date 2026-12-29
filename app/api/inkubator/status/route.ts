@@ -1,6 +1,6 @@
 // Picks an application back up after a page reload. Needs the key kept in the applicant's browser.
 import { load, view } from "../../../inkubator/_lib/apply";
-import { bad, body, isKey, limited, ok, sameOrigin, str } from "../../../inkubator/_lib/guard";
+import { bad, body, caller, isKey, limited, ok, sameOrigin, str } from "../../../inkubator/_lib/guard";
 import { storeOn } from "../../../inkubator/_lib/store";
 import { cleanHandle } from "../../../inkubator/_lib/x";
 
@@ -15,6 +15,6 @@ export async function POST(req: Request) {
   try {
     if (await limited(req, "status", 60)) return bad("Too many tries. Wait ten minutes and try again.", 429);
     const got = await load(key, handle);
-    return ok({ app: got ? await view(got.app, got.in) : null });
+    return ok({ app: got ? await view(got.app, got.in, caller(req)) : null });
   } catch { return bad("Couldn't load your application. Reload in a minute.", 503); }
 }

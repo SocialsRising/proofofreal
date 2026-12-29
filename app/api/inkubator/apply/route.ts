@@ -1,12 +1,13 @@
-// Crack Pass application: scans the X handle, wallet and boost wallets, scores them and saves the application until the
+// Crack Card application: scans the X handle, wallets and older Ink posts, scores them and saves the application until the
 // person posts (3 days). Nothing here is public: only the browser holding the key gets the result back.
 import { cleanText } from "../../../inkubator/_lib/launch";
-import { BOOSTS, type BoostKey } from "../../../inkubator/_lib/score";
+import { applyClosed } from "../../../inkubator/_lib/config";
+import { BOOSTS, PAST_MAX, type BoostKey } from "../../../inkubator/_lib/score";
 import { build, commit, load, newKey, savePending, signedBy, view, withdraw } from "../../../inkubator/_lib/apply";
 import { fits, isEvm } from "../../../inkubator/_lib/ink";
-import { bad, body, isKey, limited, ok, sameOrigin, str } from "../../../inkubator/_lib/guard";
+import { bad, body, caller, isKey, limited, ok, sameOrigin, str } from "../../../inkubator/_lib/guard";
 import { count, storeOn } from "../../../inkubator/_lib/store";
-import { cleanHandle } from "../../../inkubator/_lib/x";
+import { cleanHandle, postId } from "../../../inkubator/_lib/x";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export const maxDuration = 30;
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return bad("Apply from the Inkubator page.", 403);
   if (!storeOn()) return bad("Applications aren't open yet.", 503);
+  if (applyClosed()) return bad("Applications are closed. If you locked a spot, it's saved.", 403);
   const b = await body(req);
   if (!b) return bad("That didn't come through. Reload the page and try again.");
   const handle = cleanHandle(str(b.x));
@@ -26,9 +28,14 @@ export async function POST(req: Request) {
   for (const x of BOOSTS) {
     const a = str(given[x.key]);
     if (!a) continue;
-    if (!fits(x.key, a)) return bad(`That ${x.name} wallet doesn't look right. ${x.chain === "evm" ? "It starts with 0x." : x.chain === "solana" ? "Use your Solana address." : "Use an 0x or a Solana address."}`);
+    if (!fits(x.key, a)) return bad(`That ${x.name} wallet doesn't look right. ${x.key === "opensea" ? "It starts with 0x." : x.key === "pump" ? "Use your Solana address." : "Use an 0x address, a Solana address or your username."}`);
     boosts[x.key] = a;
   }
+  const links = str(b.past).split(/[\s,]+/).filter(Boolean), ids = links.map(postId);
+  if (ids.includes(null)) return bad("One of your post links doesn't look right. They look like x.com/you/status/123.");
+  const past = [...new Set(ids as string[])];
+  if (past.length > PAST_MAX) return bad(`Add up to ${PAST_MAX} post links.`);
+  const say = (k: string) => cleanText(str(b[k]), 280);
   const named = str(b.ref), ref = named ? cleanHandle(named) : "";
   if (ref === null) return bad("That referrer doesn't look like an X username. Fix it or leave it empty.");
   if (ref.toLowerCase() === handle.toLowerCase()) return bad("You can't refer yourself. Name someone else or leave it empty.");
@@ -43,16 +50,16 @@ export async function POST(req: Request) {
       if (!(await signedBy(handle, wallet as `0x${string}`, str(b.sig), str(b.issued)))) return bad("That signature didn't match the wallet. Sign again.");
       signed = true;
     }
-    const r = await build({ handle, wallet, signed, boosts, idea: cleanText(str(b.idea), 280), ref: b.ref === undefined ? prev?.app.ref ?? "" : ref }, prev?.app ?? null, key);
+    const r = await build({ handle, wallet, signed, boosts, past, idea: say("idea"), joke: say("joke"), story: say("story"), notes: say("notes"), ref: b.ref === undefined ? prev?.app.ref ?? "" : ref }, prev?.app ?? null, key);
     if ("error" in r) return bad(r.error, r.status);
     if (prev?.in) {
       const c = await commit(r.app);
       if ("error" in c) return bad(c.error, 409);
-    } else await savePending(key, r.app);
+    } else await savePending(key, r.app, caller(req));
     if (!prev) await count("scan");
     if (r.app.signed && !prev?.app.signed) await count("wallet");
-    if (r.app.parts.boost > (prev?.app.parts.boost ?? 0)) await count("boost");
-    return ok({ key, app: await view(r.app, !!prev?.in) });
+    if (r.app.parts.boost + r.app.parts.past > (prev?.app.parts.boost ?? 0) + (prev?.app.parts.past ?? 0)) await count("boost");
+    return ok({ key, app: await view(r.app, !!prev?.in, caller(req)) });
   } catch (e) {
     console.error("inkubator apply", (e as Error).message);
     return bad("Something broke on our side. Try again in a minute.", 500);

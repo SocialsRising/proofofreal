@@ -13,7 +13,7 @@ export function sameOrigin(req: Request) {
   try { return new URL(origin).host === host; } catch { return false; }
 }
 /** The caller's address, hashed. An IPv6 /64 counts as one address. */
-function caller(req: Request) {
+export function caller(req: Request) {
   const ip = ((req.headers.get("x-forwarded-for") ?? "").split(",")[0] || req.headers.get("x-real-ip") || "local").trim().toLowerCase();
   if (!ip.includes(":")) return sha(`inkb|${ip}`).slice(0, 24);
   const [head, tail = ""] = ip.split("::");

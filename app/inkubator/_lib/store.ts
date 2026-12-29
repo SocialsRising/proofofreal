@@ -1,5 +1,5 @@
 import "server-only";
-/* Crack Pass applications and Inkubator launches, kept in the shared Upstash store. Every key starts with "inkb:".
+/* Crack Card applications and Inkubator launches, kept in the shared Upstash store. Every key starts with "inkb:".
 
    inkb:p:<key hash>     an application waiting for its post, kept 3 days
    inkb:app              hash handle → application (private: only the owner export reads it)
@@ -7,13 +7,14 @@ import "server-only";
    inkb:w:<wallet>       the handle that signed with this wallet (one wallet, one application)
    inkb:bw:<wallet>      the handle that claimed this boost wallet
    inkb:ref:<handle>     set of applicants with a locked spot who named this handle as their referrer
+   inkb:hs:<handle>      hash of recent scans of this handle, kept 3 days: spots two people claiming one account
    inkb:pid:<post id>    the handle that used this post
    inkb:logo:<id>        a coin logo, kept 2 days until its launch is recorded, then for good
    inkb:coins            sorted set token → launch time
    inkb:coin             hash token → launch record
    inkb:rl:<...>         rate limits, 10 minutes */
 import { createHash } from "node:crypto";
-import type { BoostKey, BoostState, Holding, InkStats, Parts, XStats } from "./score";
+import type { Boost, BoostKey, Holding, InkStats, Parts, Past, XStats } from "./score";
 import type { Split } from "./fees";
 
 const URL_ = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL ?? "";
@@ -45,6 +46,7 @@ export const K = {
   wallet: (w: string) => `inkb:w:${w.toLowerCase()}`,
   boost: (w: string) => `inkb:bw:${/^0x/i.test(w) ? w.toLowerCase() : w}`,
   ref: (h: string) => `inkb:ref:${h.toLowerCase()}`,
+  scans: (h: string) => `inkb:hs:${h.toLowerCase()}`,
   post: (id: string) => `inkb:pid:${id}`,
   logo: (id: string) => `inkb:logo:${id}`,
   coins: "inkb:coins",
@@ -60,7 +62,9 @@ export type App = {
   kh: string;
   x: XStats; ethos: number | null;
   w: string; signed: boolean; ink: InkStats | null; hold: Holding[];
-  boosts: Partial<Record<BoostKey, { w: string; s: BoostState }>>;
+  boosts: Partial<Record<BoostKey, Boost>>;
+  /** links to older posts about Ink, and their answers to the fun questions. Missing on the first applications. */
+  past?: Past[]; joke?: string; story?: string; notes?: string;
   idea: string; post: string;
   /** X username of whoever referred them, "" if none. Missing on applications from before we asked. */
   ref?: string;

@@ -5,7 +5,28 @@ export const SITE = "https://proofofreal.app";
 export const PATH = "/inkubator";
 export const BRAND = "Inkubator";
 export const X_TAG = "socialsrising";
-export const LINKS = { x: "https://x.com/socialsrising", telegram: "https://t.me/socialsrising", hookit: "https://www.hookit.fun", hookitDocs: "https://www.hookit.fun/docs" };
+export const LINKS = {
+  x: "https://x.com/socialsrising", telegram: "https://t.me/socialsrising", discord: "https://discord.gg/krVPuyksQy", hookit: "https://www.hookit.fun", hookitDocs: "https://www.hookit.fun/docs",
+  /** The long-term vision article. Empty shows it as coming. */
+  article: "",
+  /** The Crack Card drop on OpenSea. Empty shows it as coming. */
+  opensea: "",
+};
+
+/** Coin launches: the form, the coin list and the routes behind them. Set to "on" to open them. */
+export const LAUNCH_OPEN = process.env.NEXT_PUBLIC_INKUBATOR_LAUNCH === "on";
+/** Applications stop here: the end of Wednesday, December 30, 2026, Pacific time. */
+export const APPLY_CLOSES = Date.UTC(2026, 11, 31, 8);
+export const CLOSES_TEXT = "Wednesday, December 30 at 11:59 PM Pacific";
+export const applyClosed = (now = Date.now()) => now >= APPLY_CLOSES;
+
+const day = (d: number) => Date.UTC(2027, 0, d, 8); // midnight Pacific, counted from January 1
+export const WEEK: { key: string; when: string; from: number; to: number; title: string; text: string }[] = [
+  { key: "crack", when: "Wednesday, Dec 30", from: day(-1), to: day(0), title: "$CRACK goes live", text: "It trades on Hookit. Crack Card applications close that night." },
+  { key: "mint", when: "Thu to Sat, Dec 31 to Jan 2", from: day(0), to: day(3), title: "Free mint on OpenSea", text: "Picked wallets mint their Crack Card on Ink." },
+  { key: "art", when: "Sunday, Jan 3", from: day(3), to: day(4), title: "Artwork reveal", text: "Every card shows its final art." },
+  { key: "games", when: "Monday, Jan 4", from: day(4), to: day(5), title: "Token launches and first games", text: "Launch your own coin, and play our first degen gaming experiences." },
+];
 
 type Addr = `0x${string}`;
 export const ZERO: Addr = "0x0000000000000000000000000000000000000000";
@@ -36,7 +57,7 @@ export const CRACK_TOKEN = null as Addr | null;
 /** Coins taken off our list (spam, stolen art). Lower case addresses. They still exist on chain and on Hookit. */
 export const HIDDEN_COINS: string[] = [];
 
-/** What the Crack Pass score looks at on Ink. */
+/** What the Ink Credit Score looks at on Ink. */
 export const HOLDINGS: { key: string; name: string; token?: Addr; nft?: Addr; max: number }[] = [
   { key: "hkt", name: "HKT", token: "0xcf010BA185Fd6ee6027b141e2C32614D673f8258", max: 5 },
   { key: "sentry", name: "SENTRY", token: "0x33Fff28D963ecD1aF7BFcfFD271B688a137D46B8", max: 5 },

@@ -1,4 +1,4 @@
-/* The Crack Pass score: 100 points, plus up to 15 boost points. Pure functions, shared by the API, the page and tests.
+/* The Ink Credit Score: 100 points, plus up to 35 of extra credit. Pure functions, shared by the API, the page and tests.
    Each part explains itself, so an applicant can see exactly where their points came from. */
 
 /** null means we couldn't read it yet, never zero. */
@@ -6,15 +6,18 @@ export type XStats = { created: number | null; followers: number | null; posts: 
 export type InkStats = { txs: number; /** oldest check (in days ago) at which the wallet already had activity */ since: 0 | 30 | 90 | 180 | 365 };
 export type Holding = { key: string; name: string; max: number; usd: number | null; nfts: number; has: boolean };
 export type BoostKey = "fomo" | "opensea" | "pump";
-export const BOOSTS: { key: BoostKey; name: string; chain: "evm" | "solana" | "any" }[] = [
-  { key: "fomo", name: "Fomo", chain: "any" },
-  { key: "opensea", name: "OpenSea", chain: "evm" },
-  { key: "pump", name: "Pump.fun", chain: "solana" },
+export const BOOSTS: { key: BoostKey; name: string; hint: string; max: number }[] = [
+  { key: "pump", name: "Pump.fun", hint: "Solana wallet", max: 10 },
+  { key: "fomo", name: "Fomo", hint: "Wallet or @name", max: 5 },
+  { key: "opensea", name: "OpenSea", hint: "0x wallet", max: 5 },
 ];
-export const BOOST_EACH = 5;
+/** Links to things they already posted about Ink. */
+export const PAST_EACH = 5, PAST_MAX = 3;
 export const MAX = { x: 25, ethos: 20, ink: 20, hold: 25, post: 10 } as const;
 export const MAX_BASE = 100;
-export const MAX_BOOST = BOOSTS.length * BOOST_EACH;
+export const MAX_BOOST = BOOSTS.reduce((a, b) => a + b.max, 0);
+export const MAX_PAST = PAST_EACH * PAST_MAX;
+export const MAX_EXTRA_CREDIT = MAX_BOOST + MAX_PAST;
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -50,21 +53,33 @@ export function holdingScore(h: Pick<Holding, "max" | "usd" | "nfts" | "has">) {
 }
 export const holdScore = (hs: Holding[]) => r1(hs.reduce((a, h) => a + holdingScore(h), 0));
 
-export type Parts = { x: number; ethos: number; ink: number; hold: number; post: number; boost: number };
-export type BoostState = "ok" | "empty" | "used" | "unchecked";
-export function tally(a: { x: XStats | null; ethos: number | null; ink: InkStats | null; hold: Holding[]; posted: boolean; boosts: Partial<Record<BoostKey, BoostState>> }, now = Date.now()): { parts: Parts; total: number } {
+export type Parts = { x: number; ethos: number; ink: number; hold: number; post: number; boost: number; past: number };
+/** "saved" is a Fomo username: there's no public way to check one, so the team looks at it and it adds no points. */
+export type BoostState = "ok" | "empty" | "used" | "unchecked" | "saved";
+/** `n` is how many transactions we saw, `pump` whether Pump.fun's own program has a trading record for the wallet. */
+export type Boost = { w: string; s: BoostState; n?: number; pump?: boolean };
+/** A used wallet gets 2 points, rising to 5 at 200 transactions. A Pump.fun trading record adds 5 more. */
+export function boostScore(k: BoostKey, b: Boost | undefined) {
+  if (b?.s !== "ok") return 0;
+  return r1((b.n == null ? 5 : 2 + 3 * logUp(b.n, 1, 200)) + (k === "pump" && b.pump ? 5 : 0));
+}
+export type PastState = "ok" | "missing" | "author" | "topic" | "new";
+export type Past = { id: string; s: PastState };
+export const pastScore = (p: Past[]) => Math.min(PAST_MAX, p.filter((x) => x.s === "ok").length) * PAST_EACH;
+
+export function tally(a: { x: XStats | null; ethos: number | null; ink: InkStats | null; hold: Holding[]; posted: boolean; boosts: Partial<Record<BoostKey, Boost>>; past?: Past[] }, now = Date.now()): { parts: Parts; total: number } {
   const parts: Parts = {
     x: xScore(a.x, now), ethos: ethosScore(a.ethos), ink: inkScore(a.ink), hold: holdScore(a.hold), post: a.posted ? MAX.post : 0,
-    boost: BOOSTS.filter((b) => a.boosts[b.key] === "ok").length * BOOST_EACH,
+    boost: r1(BOOSTS.reduce((s, b) => s + boostScore(b.key, a.boosts[b.key]), 0)), past: pastScore(a.past ?? []),
   };
   return { parts, total: Math.round(Object.values(parts).reduce((s, v) => s + v, 0)) };
 }
 
 export const STAGES = [
-  { min: 0, name: "Fresh egg" },
-  { min: 25, name: "First crack" },
-  { min: 45, name: "Cracking" },
-  { min: 65, name: "Hatching" },
-  { min: 85, name: "Hatched" },
+  { min: 0, name: "Thin file" },
+  { min: 25, name: "Fair" },
+  { min: 45, name: "Good" },
+  { min: 65, name: "Great" },
+  { min: 85, name: "Cracked" },
 ];
 export const stage = (score: number) => [...STAGES].reverse().find((s) => score >= s.min) ?? STAGES[0];

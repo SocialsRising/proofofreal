@@ -2,6 +2,7 @@
 // never gets launched is deleted after 2 days.
 import { createHash } from "node:crypto";
 import { bad, limited, ok, sameOrigin } from "../../../inkubator/_lib/guard";
+import { LAUNCH_OPEN } from "../../../inkubator/_lib/config";
 import { K, LOGO_TTL, kv, storeOn } from "../../../inkubator/_lib/store";
 
 export const runtime = "nodejs";
@@ -19,6 +20,7 @@ function kind(b: Uint8Array) {
 
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return bad("Upload from the launch form.", 403);
+  if (!LAUNCH_OPEN) return bad("Coin launches aren't open yet.", 403);
   if (!storeOn()) return bad("Logo uploads aren't connected yet.", 503);
   if (Number(req.headers.get("content-length") ?? 0) > MAX) return bad("That image is too big.", 413);
   try {

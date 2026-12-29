@@ -3,7 +3,7 @@
 // limits, so nobody can add someone else's coin to the list.
 import { NextResponse } from "next/server";
 import { getAddress, isAddress, type Address } from "viem";
-import { FUNDS, HIDDEN_COINS, HOOKIT } from "../../../inkubator/_lib/config";
+import { FUNDS, HIDDEN_COINS, HOOKIT, LAUNCH_OPEN } from "../../../inkubator/_lib/config";
 import { MAX_TOTAL, total } from "../../../inkubator/_lib/fees";
 import { bad, body, limited, ok, sameOrigin, str } from "../../../inkubator/_lib/guard";
 import { ink } from "../../../inkubator/_lib/ink";
@@ -49,6 +49,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return bad("Not available.", 403);
+  if (!LAUNCH_OPEN) return bad("Coin launches aren't open yet.", 403);
   if (!storeOn()) return bad("The launch list isn't connected yet.", 503);
   const t = str((await body(req))?.token);
   if (!isAddress(t, { strict: false })) return bad("That isn't a token address.");

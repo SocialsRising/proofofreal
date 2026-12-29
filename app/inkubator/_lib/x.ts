@@ -1,6 +1,6 @@
 import "server-only";
 /* Public X lookups (no X API key): vxtwitter first, fxtwitter as a backup. They only see what anyone can see. */
-import type { XStats } from "./score";
+import type { Past, XStats } from "./score";
 
 async function get(u: string): Promise<{ j: Record<string, unknown> | null; status: number }> {
   try {
@@ -55,12 +55,22 @@ export async function post(id: string): Promise<Post | null> {
   return vOk ? { author: vOk, who: null, text: String(v!.text ?? "") } : null;
 }
 /** What's wrong with this post as proof, or null if it's good. */
-export function checkPost(p: Post, id: string, want: { handle: string; code: string; since: number; tag: string }): string | null {
+export function checkPost(p: Post, id: string, want: { handle: string; /** only set when two people claim this account */ code: string; since: number; tag: string }): string | null {
   if (p.author.toLowerCase() !== want.handle.toLowerCase()) return `That post is by @${p.author.slice(0, 15)}. Post it from @${want.handle}.`;
-  if (postTime(id) < want.since - 60_000) return "That post is older than your application. Use the Post on X button to make a new one.";
+  if (postTime(id) < want.since - 60_000) return "That post is older than your scan. Use the Post on X button to make a new one.";
   if (!new RegExp(`(^|[^A-Za-z0-9_])@${want.tag}(?![A-Za-z0-9_])`, "i").test(p.text)) return `That post doesn't tag @${want.tag}. Post again with the tag in it.`;
-  if (!p.text.toUpperCase().includes(want.code)) return `That post is missing your code, ${want.code}. Post again and leave the code in.`;
+  if (!/crack|inkubator|ink credit/i.test(p.text)) return "That post doesn't mention the Crack Card. Use the Post on X button to make a new one.";
+  if (want.code && !p.text.toUpperCase().includes(want.code)) return `Someone else scanned @${want.handle} too. To prove it's you, post again with ${want.code} in it.`;
   return null;
+}
+
+/** Whether a post is about Ink the chain, not tattoos. */
+export const aboutInk = (t: string) => /inkonchain|inkubator|hookit|\bink\s?(chain|l2|network|mainnet|ecosystem|season)\b/i.test(t) || (/(^|[^\w])[$#@]?ink\b/i.test(t) && /kraken|chain|\bl2\b|superchain|airdrop|nfts?\b|mint|token|defi|bridg|\beth\b|crypto|dapp|swap/i.test(t));
+/** Checks a link to something the applicant posted about Ink before they applied. */
+export async function pastPost(id: string, handle: string, before: number): Promise<Past> {
+  if (postTime(id) >= before) return { id, s: "new" };
+  const p = await post(id);
+  return { id, s: !p ? "missing" : p.author.toLowerCase() !== handle.toLowerCase() ? "author" : aboutInk(p.text) ? "ok" : "topic" };
 }
 
 export type Ethos = { score: number; handle: string; name: string; avatar: string; created: number | null };
