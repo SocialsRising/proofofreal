@@ -7,9 +7,7 @@ export const BRAND = "Inkubator";
 export const X_TAG = "socialsrising";
 export const LINKS = {
   x: "https://x.com/socialsrising", telegram: "https://t.me/socialsrising", discord: "https://discord.gg/krVPuyksQy", hookit: "https://www.hookit.fun", hookitDocs: "https://www.hookit.fun/docs",
-  /** The long-term vision article. Empty shows it as coming. */
-  article: "",
-  /** The Crack Card drop on OpenSea. Empty shows it as coming. */
+  /** The Inkubator Card drop on OpenSea. Empty shows it as coming. */
   opensea: "",
 };
 
@@ -21,11 +19,11 @@ export const CLOSES_TEXT = "Saturday, January 2 at 4 PM PST";
 export const applyClosed = (now = Date.now()) => now >= APPLY_CLOSES;
 
 const day = (d: number) => Date.UTC(2027, 0, d, 8); // midnight Pacific, counted from January 1
+export const MINT_TEXT = "the week of January 4";
 export const WEEK: { key: string; when: string; from: number; to: number; title: string; text: string }[] = [
-  { key: "crack", when: "Wednesday, Dec 30", from: day(-1), to: day(0), title: "$CRACK goes live", text: "It trades on Hookit, on Ink." },
-  { key: "mint", when: "Saturday, Jan 2, after 4 PM PST", from: APPLY_CLOSES, to: day(3), title: "Free mint on OpenSea", text: "Opens once applications close. Picked wallets mint their Crack Card." },
-  { key: "art", when: "Sunday, Jan 3", from: day(3), to: day(4), title: "Artwork reveal", text: "Every card shows its final art." },
-  { key: "games", when: "Monday, Jan 4", from: day(4), to: day(5), title: "Token launches and first games", text: "Launch your own coin, and play our first degen gaming experiences." },
+  { key: "apply", when: "Until Saturday, Jan 2 at 4 PM PST", from: day(-1), to: APPLY_CLOSES, title: "Apply and climb", text: "Get your score, send your application and do quests to rank higher." },
+  { key: "mint", when: "The week of January 4", from: day(4), to: day(9), title: "Free mint on OpenSea", text: "Picked wallets mint their Inkubator Card for free." },
+  { key: "play", when: "After the mint", from: day(9), to: day(40), title: "Reveal, games and launches", text: "Card art first, then new experiments. Dates go out on X and Discord." },
 ];
 
 type Addr = `0x${string}`;
@@ -51,7 +49,9 @@ export const FUNDS: { crack: Addr | null; blue: Addr | null } = {
   crack: "0x0BAA1d111c54eb74092873Fb403b81B898b6E733",
   blue: "0xb62A2a8E83C3D2798C14871de1d753761363df44",
 };
-/** The $CRACK token on Ink. Fill this in when it's live: the page then shows the address in the fee notes and footer. */
+/** What the page calls the `crack` share. The token isn't announced yet, so keep its name out of everything browsers get. */
+export const FUND_NAME = "Inkubator fund";
+/** The token on Ink. Fill this in once it's announced: the fee notes then link to it. */
 export const CRACK_TOKEN = null as Addr | null;
 
 /** Coins taken off our list (spam, stolen art). Lower case addresses. They still exist on chain and on Hookit. */

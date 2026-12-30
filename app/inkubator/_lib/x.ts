@@ -44,22 +44,24 @@ export function postId(raw: string) {
 /** When X made this post id. Built into the id, so it can't be faked by a lookup service. */
 export const postTime = (id: string) => Number(BigInt(id) >> BigInt(22)) + 1288834974657;
 
-export type Post = { author: string; text: string; who: Profile | null };
+export type Post = { author: string; text: string; who: Profile | null; /** posts this one answers or quotes, null if neither lookup said */ to: string[] | null };
 /** A public post, with its author's profile when the lookup includes it. */
 export async function post(id: string): Promise<Post | null> {
   const [fx, vx] = await Promise.all([get(`https://api.fxtwitter.com/status/${id}`), get(`https://api.vxtwitter.com/i/status/${id}`)]);
-  const t = fx.j?.tweet as { id?: string; author?: Record<string, unknown>; text?: string; raw_text?: { text?: string } } | undefined, v = vx.j;
+  const t = fx.j?.tweet as { id?: string; author?: Record<string, unknown>; text?: string; raw_text?: { text?: string }; replying_to_status?: unknown; quote?: { id?: unknown } } | undefined, v = vx.j;
   const f = t && (t.id == null || String(t.id) === id) ? fromFx(t.author) : null;
   const vOk = typeof v?.user_screen_name === "string" && (v.tweetID == null || String(v.tweetID) === id) ? String(v.user_screen_name) : "";
-  if (f) return { author: f.handle, who: f, text: `${t!.text ?? ""}\n${t!.raw_text?.text ?? ""}${vOk.toLowerCase() === f.handle.toLowerCase() ? `\n${String(v!.text ?? "")}` : ""}` };
-  return vOk ? { author: vOk, who: null, text: String(v!.text ?? "") } : null;
+  const sameV = vOk && (!f || vOk.toLowerCase() === f.handle.toLowerCase()), said = [...(f && "replying_to_status" in t! ? [t!.replying_to_status, t!.quote?.id] : []), ...(sameV && "replyingToID" in v! ? [v!.replyingToID, postId(String(v!.qrtURL ?? ""))] : [])];
+  const to = said.length ? said.filter(Boolean).map(String) : null;
+  if (f) return { author: f.handle, who: f, to, text: `${t!.text ?? ""}\n${t!.raw_text?.text ?? ""}${vOk.toLowerCase() === f.handle.toLowerCase() ? `\n${String(v!.text ?? "")}` : ""}` };
+  return vOk ? { author: vOk, who: null, to, text: String(v!.text ?? "") } : null;
 }
 /** What's wrong with this post as proof, or null if it's good. */
 export function checkPost(p: Post, id: string, want: { handle: string; /** only set when two people claim this account */ code: string; since: number; tag: string }): string | null {
   if (p.author.toLowerCase() !== want.handle.toLowerCase()) return `That post is by @${p.author.slice(0, 15)}. Post it from @${want.handle}.`;
   if (postTime(id) < want.since - 60_000) return "That post is older than your scan. Use the Post on X button to make a new one.";
   if (!new RegExp(`(^|[^A-Za-z0-9_])@${want.tag}(?![A-Za-z0-9_])`, "i").test(p.text)) return `That post doesn't tag @${want.tag}. Post again with the tag in it.`;
-  if (!/crack|inkubator|ink credit/i.test(p.text)) return "That post doesn't mention the Crack Card. Use the Post on X button to make a new one.";
+  if (!/crack|inkubator|ink credit/i.test(p.text)) return "That post doesn't mention the Inkubator Card. Use the Post on X button to make a new one.";
   if (want.code && !p.text.toUpperCase().includes(want.code)) return `Someone else scanned @${want.handle} too. To prove it's you, post again with ${want.code} in it.`;
   return null;
 }

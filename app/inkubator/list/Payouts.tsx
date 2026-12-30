@@ -1,5 +1,5 @@
 "use client";
-/* Hookit holds the $CRACK and blue chip shares until someone asks it to pay them out. This finds what's waiting across our
+/* Hookit holds the fund and blue chip shares until someone asks it to pay them out. This finds what's waiting across our
    coins and pays it in one transaction. Anyone may press it: the ETH can only go to each coin's fund wallets. */
 import { useCallback, useEffect, useState } from "react";
 import { encodeFunctionData, parseAbi, type Address } from "viem";
@@ -49,9 +49,9 @@ export function Payouts() {
   return (
     <div className="panel">
       <h2>Fund payouts</h2>
-      <p className="soft">Hookit holds the $CRACK and blue chip shares until someone sends them on. This pays every waiting coin into your two fund wallets. You only pay gas.</p>
+      <p className="soft">Hookit holds the fund and blue chip shares until someone sends them on. This pays every waiting coin into your two fund wallets. You only pay gas.</p>
       {due && <ul className="split-list">
-        <li><span className="sw s-crack" aria-hidden />$CRACK fund{FUNDS.crack && `, ${short(FUNDS.crack)}`}<b className="num">{eth(crack)}</b></li>
+        <li><span className="sw s-crack" aria-hidden />Inkubator fund{FUNDS.crack && `, ${short(FUNDS.crack)}`}<b className="num">{eth(crack)}</b></li>
         <li><span className="sw s-blue" aria-hidden />Blue chip fund{FUNDS.blue && `, ${short(FUNDS.blue)}`}<b className="num">{eth(blue)}</b></li>
       </ul>}
       <button type="button" className="btn main" onClick={pay} disabled={!!busy || !due?.length}>{busy || (!due ? "Checking…" : !due.length ? "Nothing to pay out yet" : address ? "Pay out now" : "Connect wallet")}</button>

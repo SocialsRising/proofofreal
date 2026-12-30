@@ -1,5 +1,5 @@
 "use client";
-/* The page's centrepiece: a black Crack Card that splits open in gold as the Ink Credit Score rises. Every handle has its
+/* The page's centrepiece: a black Inkubator Card that splits open in gold as the Ink Credit Score rises. Every handle has its
    own cracks, and the finish gets brighter with the score. The share image is drawn from the same rules. */
 import { useMemo, type CSSProperties, type PointerEvent } from "react";
 import { cracksFor, finish, opened } from "../_lib/cracks";
@@ -16,7 +16,7 @@ export function Card({ score, busy, who, pic, title }: { score: number | null; b
   const flat = (e: PointerEvent<HTMLDivElement>) => { e.currentTarget.style.removeProperty("--ry"); e.currentTarget.style.removeProperty("--rx"); };
   return (
     <div className="cc-wrap" onPointerMove={tilt} onPointerLeave={flat}>
-      <div className={`cc ${busy ? "busy" : ""}`} style={{ "--a": f.a, "--b": f.b, "--c": f.c, "--edge": f.edge } as CSSProperties} role="img" aria-label={score == null ? "A sample Crack Card" : `${who ? `@${who}'s` : "Your"} Crack Card. Ink Credit Score ${score}, ${stage(score).name}`}>
+      <div className={`cc ${busy ? "busy" : ""}`} style={{ "--a": f.a, "--b": f.b, "--c": f.c, "--edge": f.edge } as CSSProperties} role="img" aria-label={score == null ? "A sample Inkubator Card" : `${who ? `@${who}'s` : "Your"} Inkubator Card. Ink Credit Score ${score}, ${stage(score).name}`}>
         <svg viewBox="0 0 640 404" aria-hidden>
           {cracks.map(({ at, d }, i) => {
             const open = opened(s, at), line = { strokeDasharray: "1 2", strokeDashoffset: 1 - open, opacity: open ? 1 : 0, transitionDelay: `${i * 80}ms` };
@@ -26,7 +26,7 @@ export function Card({ score, busy, who, pic, title }: { score: number | null; b
             </g>;
           })}
         </svg>
-        <span className="cc-brand">Crack Card</span>
+        <span className="cc-brand">Inkubator Card</span>
         <span className="cc-chip" />
         <span className="cc-pic">{pic ? <img src={pic} alt="" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} /> : <b>{who ? who[0].toUpperCase() : "?"}</b>}</span>
         <span className="cc-score"><b>{score ?? "?"}</b><span>Ink Credit Score</span></span>

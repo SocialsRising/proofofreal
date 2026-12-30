@@ -1,14 +1,14 @@
 "use client";
 /* The fee split: one bar, one row per receiver, sliders for the parts a creator can change. */
-import { CRACK_TOKEN, EXPLORER, FUNDS, short } from "../_lib/config";
+import { CRACK_TOKEN, EXPLORER, FUNDS, FUND_NAME, short } from "../_lib/config";
 import { MAX_EXTRA, MAX_TOTAL, PRESETS, STEP, extra, maxFor, pct, presetOpen, rows, setShare, total, type Dest, type Open, type Row, type Split as S } from "../_lib/fees";
 
 export const OPEN: Open = { crack: !!FUNDS.crack, blue: !!FUNDS.blue };
-export const NAMES: Record<Row["key"], string> = { you: "You, the creator", holders: "Your coin's holders", crack: "$CRACK", blue: "Ink blue chips", hkt: "HKT holders", hookit: "Hookit" };
+export const NAMES: Record<Row["key"], string> = { you: "You, the creator", holders: "Your coin's holders", crack: FUND_NAME, blue: "Ink blue chips", hkt: "HKT holders", hookit: "Hookit" };
 const HINT: Record<Row["key"], string> = {
   you: "0.6% is the minimum",
   holders: "In ETH, up to hourly, claimed on Hookit",
-  crack: OPEN.crack ? `ETH to the $CRACK fund, ${short(FUNDS.crack!)}` : "Coming. $CRACK isn't live yet",
+  crack: OPEN.crack ? `ETH to ${short(FUNDS.crack!)}, run by our team` : "Coming",
   blue: OPEN.blue ? `ETH to the blue chip fund, ${short(FUNDS.blue!)}` : "Coming. HKT, SENTRY, QUOTRON, WIRED",
   hkt: "Set by Hookit", hookit: "Set by Hookit",
 };
@@ -40,7 +40,7 @@ export function SplitPanel({ split, onChange }: { split: S; onChange: (s: S) => 
       <h3>Every trade pays {pct(total(split))}, split like this</h3>
       <div className="presets" role="group" aria-label="Start from a split">
         {PRESETS.map((p) => { const ok = presetOpen(p.split, OPEN); return (
-          <button key={p.key} type="button" disabled={!ok} aria-pressed={same(p.split, split)} onClick={() => onChange(p.split)}><b>{p.name}</b><span>{ok ? p.note : "Opens with $CRACK"}</span></button>); })}
+          <button key={p.key} type="button" disabled={!ok} aria-pressed={same(p.split, split)} onClick={() => onChange(p.split)}><b>{p.name}</b><span>{ok ? p.note : "Opens later"}</span></button>); })}
       </div>
       <Bar split={split} />
       <ul className="rows">
@@ -67,10 +67,10 @@ export function SplitPanel({ split, onChange }: { split: S; onChange: (s: S) => 
         <dl>
           <dt>You</dt><dd>In ETH. Claim it on Hookit any time with the wallet you launched from.</dd>
           <dt>Your coin&apos;s holders</dt><dd>In ETH, not in your coin. Hookit splits it by how much each wallet holds, up to once an hour while people trade, and holders claim it there.</dd>
-          <dt>$CRACK</dt><dd>{OPEN.crack ? <>Sent in ETH to a wallet run by our team. {CRACK_TOKEN ? <a href={`${EXPLORER}/token/${CRACK_TOKEN}`} target="_blank" rel="noopener noreferrer">$CRACK is at {short(CRACK_TOKEN)}</a> : "$CRACK isn't live yet"}. Nothing buys it or pays its holders automatically yet.</> : <>Off for now. $CRACK has no contract yet, so no launch can send fees to it.</>}</dd>
-          <dt>Ink blue chips</dt><dd>{OPEN.blue ? <>Sent in ETH to a second team wallet, set aside for HKT, SENTRY, QUOTRON and WIRED. Those projects don&apos;t run it.</> : <>Off for now. It&apos;s meant for HKT, SENTRY, QUOTRON and WIRED, and opens with $CRACK.</>}</dd>
+          <dt>{FUND_NAME}</dt><dd>{OPEN.crack ? <>Sent in ETH to a wallet run by our team.{CRACK_TOKEN && <> <a href={`${EXPLORER}/token/${CRACK_TOKEN}`} target="_blank" rel="noopener noreferrer">See the token</a>.</>} Nothing is bought or paid out automatically yet.</> : "Off for now."}</dd>
+          <dt>Ink blue chips</dt><dd>{OPEN.blue ? <>Sent in ETH to a second team wallet, set aside for HKT, SENTRY, QUOTRON and WIRED. Those projects don&apos;t run it.</> : <>Off for now. It&apos;s meant for HKT, SENTRY, QUOTRON and WIRED.</>}</dd>
           <dt>HKT holders and Hookit</dt><dd>Part of Hookit&apos;s fixed 1% on every coin, along with your first 0.6%.</dd>
-          {(OPEN.crack || OPEN.blue) && <><dt>What we can change</dt><dd>Only where the $CRACK and blue chip shares go, for example to a contract that buys and shares them out. We can&apos;t change your fee, your share, your coin or its liquidity.</dd></>}
+          {(OPEN.crack || OPEN.blue) && <><dt>What we can change</dt><dd>Only where the fund and blue chip shares go, for example to a contract that buys and shares them out. We can&apos;t change your fee, your share, your coin or its liquidity.</dd></>}
         </dl>
       </details>
     </div>

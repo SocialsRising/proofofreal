@@ -1,0 +1,33 @@
+/* Quests and leaderboard points. Pure, shared by the page, the API and tests.
+   Leaderboard points = Ink Credit Score + quest points + points for friends who applied. */
+import { APPLY_CLOSES, X_TAG } from "./config";
+
+/** "comment" is checked by us straight away. "post" waits for the team, who give it 0 to `points`. */
+export type QuestKind = "comment" | "post";
+export type Quest = { id: string; title: string; text: string; kind: QuestKind; /** the most it can earn */ points: number; /** the post to comment on, or an optional link */ url: string; at: number; ends: number };
+export type Claim = { s: "ok" | "wait" | "no"; pts: number; url: string; at: number };
+/** A post waiting for the team. */
+export type Review = { h: string; q: string; title: string; max: number; url: string; text: string; at: number; score: number };
+export type Standing = { score: number; quests: number; friends: number; /** friends who count */ friendCount: number; total: number; claims: Record<string, Claim> };
+export type Row = { h: string; avatar: string; pts: number };
+export type Board = { quests: Quest[]; top: Row[]; of: number };
+
+/** A friend counts once their application is in and their Ink Credit Score reaches FRIEND_SCORE. */
+export const FRIEND_SCORE = 30, FRIEND_POINTS = 10, FRIEND_MAX = 10;
+/** The quest that's always there. The team adds the rest from its own page. */
+export const VISION: Quest = { id: "vision", title: "Share the vision", text: "Post about where Inkubator is going and the free mint, in your own words. Threads, memes and videos welcome. Copied posts earn the least.", kind: "post", points: 25, url: "", at: Date.UTC(2026, 11, 30, 8), ends: APPLY_CLOSES };
+
+export const friendPoints = (n: number) => Math.min(n, FRIEND_MAX) * FRIEND_POINTS;
+export function standing(score: number, claims: Record<string, Claim>, friends: number): Standing {
+  const quests = Object.values(claims).reduce((s, c) => s + (c.s === "ok" ? c.pts : 0), 0);
+  return { score, quests, friends: friendPoints(friends), friendCount: friends, total: score + quests + friendPoints(friends), claims };
+}
+export type Found = { author: string; text: string; /** posts this one answers or quotes, null if the lookup didn't say */ to: string[] | null };
+/** Why this post can't be used for the quest, or null if it can. */
+export function checkQuest(q: Quest, target: string | null, p: Found, handle: string, made: number): string | null {
+  if (p.author.toLowerCase() !== handle.toLowerCase()) return `That post is by @${p.author.slice(0, 15)}. Use one from @${handle}.`;
+  if (made < q.at - 60_000) return "That post is older than this quest. Make a new one.";
+  if (q.kind === "comment") return target && p.to && !p.to.includes(target) ? "That isn't a comment on the quest post. Comment on it, then paste the link to your comment." : null;
+  return new RegExp(`(^|[^A-Za-z0-9_])@${X_TAG}(?![A-Za-z0-9_])|inkubator`, "i").test(p.text) ? null : `Tag @${X_TAG} or mention Inkubator in your post, then try again.`;
+}
+export const timeLeft = (ends: number, now = Date.now()) => { const h = Math.floor((ends - now) / 3_600_000); return h < 1 ? "Ends within the hour" : h < 48 ? `Ends in ${h} hour${h === 1 ? "" : "s"}` : `Ends in ${Math.floor(h / 24)} days`; };

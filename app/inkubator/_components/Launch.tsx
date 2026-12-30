@@ -165,7 +165,7 @@ export function Launch() {
             <li>You pay {cost != null ? eth(cost) : "the launch fee"}{buy && costs ? `, including your ${eth(firstBuyWei(costs.mcap, buy))} first buy` : ""}, plus gas.</li>
             <li>1 billion coins, paired with ETH, starting at about a $5,000 market value.</li>
             <li>Early buyers pay an extra fee that starts at 50% and fades to zero in 30 seconds. It slows bots down, and goes 60% to you, 10% to HKT holders and 30% to Hookit.</li>
-            {split.crack + split.blue > 0 && <li>{split.crack && split.blue ? "The $CRACK and blue chip shares go in ETH to wallets" : `The ${split.crack ? "$CRACK" : "blue chip"} share goes in ETH to a wallet`} run by our team. Nothing is bought or shared out automatically yet.</li>}
+            {split.crack + split.blue > 0 && <li>{split.crack && split.blue ? "The fund and blue chip shares go in ETH to wallets" : `The ${split.crack ? "fund" : "blue chip"} share goes in ETH to a wallet`} run by our team. Nothing is bought or shared out automatically yet.</li>}
             {referrer && <li>You named @{referrer} as your referrer. That&apos;s public and permanent.</li>}
             <li>The name, logo and {pct(total(split))} fee can&apos;t be changed later.</li>
           </ul>

@@ -1,5 +1,5 @@
 "use client";
-/* The launch week, with today picked out. Dates live in config.ts. */
+/* What's coming, with the current step picked out. Dates live in config.ts. */
 import { useEffect, useState } from "react";
 import { WEEK } from "../_lib/config";
 
@@ -8,12 +8,12 @@ export function Week() {
   useEffect(() => setNow(Date.now()), []);
   return (
     <section id="week">
-      <div className="sec-head"><h2>The week ahead</h2></div>
+      <div className="sec-head"><h2>What happens next</h2></div>
       <ol className="week">
         {WEEK.map((d) => {
           const on = now >= d.from && now < d.to, past = now >= d.to;
           return <li key={d.key} className={on ? "on" : past ? "past" : ""} aria-current={on ? "date" : undefined}>
-            <span className="week-when">{d.when}{on ? ", now" : ""}</span><h3>{d.title}</h3><p className="soft">{d.text}</p>
+            <span className="week-when">{d.when}</span><h3>{d.title}</h3><p className="soft">{d.text}</p>
           </li>;
         })}
       </ol>

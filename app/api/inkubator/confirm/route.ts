@@ -1,4 +1,4 @@
-// Locks a Crack Card spot: the pasted post must be by the applicant's own X account, tag us and be newer than their
+// Locks an Inkubator Card spot: the pasted post must be by the applicant's own X account, tag us and be newer than their
 // scan. If two people claim the same account, it must also carry the applicant's private code. The post is read through public lookups, so it has to stay public.
 import { commit, contested, learn, load, view } from "../../../inkubator/_lib/apply";
 import { APPLY_CLOSES, X_TAG } from "../../../inkubator/_lib/config";

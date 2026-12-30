@@ -60,7 +60,7 @@ const rpc = async (url: string, method: string, params: unknown[]) => {
   if (j.result === undefined) throw new Error("rpc");
   return j.result;
 };
-const EVM = [RPCS[0], "https://mainnet.base.org", "https://ethereum-rpc.publicnode.com"];
+const EVM = [RPCS[0], "https://mainnet.base.org", "https://ethereum-rpc.publicnode.com", "https://bsc-rpc.publicnode.com"];
 const SOL = ["https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com"];
 
 export const isEvm = (a: string) => /^0x[0-9a-fA-F]{40}$/.test(a);
@@ -75,7 +75,7 @@ export function isSolana(a: string) {
   return zeros + bytes === 32;
 }
 export const isName = (a: string) => /^@?[A-Za-z0-9_.]{2,30}$/.test(a) && !/^0x/i.test(a);
-export const fits = (k: BoostKey, a: string) => (k === "opensea" ? isEvm(a) : k === "pump" ? isSolana(a) : isEvm(a) || isSolana(a) || isName(a));
+export const fits = (k: BoostKey, a: string) => (isEvm(a) || (k === "fomo" && isSolana(a)));
 
 /* Pump.fun keeps a small account on Solana for each wallet that buys there, at an address worked out from the wallet. If
    that account exists, the wallet has traded on Pump.fun. Read straight from the chain, no Pump.fun login or key. */

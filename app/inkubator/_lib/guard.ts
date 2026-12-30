@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { kvMany, sha } from "./store";
 
@@ -11,6 +12,13 @@ export function sameOrigin(req: Request) {
   const origin = req.headers.get("origin"), host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   if (!origin || !host) return false;
   try { return new URL(origin).host === host; } catch { return false; }
+}
+/** Whether the request carries the team key: "Authorization: Bearer <INKUBATOR_SECRET, or CRON_SECRET>". */
+export function isTeam(req: Request) {
+  const want = process.env.INKUBATOR_SECRET || process.env.CRON_SECRET || "", got = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!want || !got) return false;
+  const h = (s: string) => createHash("sha256").update(s).digest();
+  return timingSafeEqual(h(got), h(want));
 }
 /** The caller's address, hashed. An IPv6 /64 counts as one address. */
 export function caller(req: Request) {

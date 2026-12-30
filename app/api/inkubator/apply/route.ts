@@ -1,4 +1,4 @@
-// Crack Card application: scans the X handle, wallets and older Ink posts, scores them and saves the application until the
+// Inkubator Card application: scans the X handle, wallets and older Ink posts, scores them and saves the application until the
 // person posts (5 days). Nothing here is public: only the browser holding the key gets the result back.
 import { cleanText } from "../../../inkubator/_lib/launch";
 import { applyClosed } from "../../../inkubator/_lib/config";
@@ -28,7 +28,6 @@ export async function POST(req: Request) {
   for (const x of BOOSTS) {
     const a = str(given[x.key]);
     if (!a) continue;
-    if (!fits(x.key, a)) return bad(`That ${x.name} wallet doesn't look right. ${x.key === "opensea" ? "It starts with 0x." : x.key === "pump" ? "Use your Solana address." : "Use an 0x address, a Solana address or your username."}`);
     boosts[x.key] = a;
   }
   const links = str(b.past).split(/[\s,]+/).filter(Boolean), ids = links.map(postId);
@@ -44,6 +43,9 @@ export async function POST(req: Request) {
     let key = str(b.key);
     const prev = isKey(key) ? await load(key, handle) : null;
     if (!prev) key = newKey();
+    // Early applications could use a Solana wallet for Pump.fun or a Fomo name. Those stay as they are.
+    const odd = BOOSTS.find((x) => boosts[x.key] && !fits(x.key, boosts[x.key]!) && boosts[x.key] !== prev?.app.boosts[x.key]?.w);
+    if (odd) return bad(`That ${odd.name} wallet doesn't look right. ${odd.key === "fomo" ? "Use a wallet address, 0x or Solana." : "It starts with 0x and has 42 characters."}`);
     // A wallet stays signed for while it doesn't change. A new one needs its own signature.
     let signed = !!wallet && !!prev?.app.signed && prev.app.w === wallet.toLowerCase();
     if (wallet && str(b.sig)) {

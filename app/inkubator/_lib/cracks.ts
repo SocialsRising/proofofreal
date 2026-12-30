@@ -1,4 +1,4 @@
-/* What makes each Crack Card its own: gold cracks grown from the X handle (same handle, same cracks), a finish that
+/* What makes each Inkubator Card its own: gold cracks grown from the X handle (same handle, same cracks), a finish that
    follows the score, and a title from whatever scored best. Pure functions on a 640 by 404 card, shared by the page and
    the share image. */
 import { MAX, MAX_BOOST, MAX_PAST, STAGES, stage, type Parts } from "./score";
@@ -21,7 +21,7 @@ export function cracksFor(handle: string): Crack[] {
     for (let n = 0; n < 16; n++) {
       const a = dir + side * (0.35 + r() * 0.5), step = 24 + r() * 26;
       x += Math.cos(a) * step; y += Math.sin(a) * step; side = -side;
-      if (x < 266 || (x < 300 && y > 130) || (x > 385 && y > 288)) break;
+      if (x < 266 || (x < 336 && y < 84) || (x < 300 && y > 130) || (x > 385 && y > 288)) break;
       d += `L${Math.round(x)} ${Math.round(y)}`;
       if (x > CARD.w || y < 0 || y > CARD.h) break;
     }

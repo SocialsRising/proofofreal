@@ -62,7 +62,7 @@ export function rows(s: Split): Row[] {
 export const PRESETS: { key: string; name: string; note: string; split: Split }[] = [
   { key: "lite", name: "1% basic", note: "Hookit's base fee, nothing extra", split: { you: 0, holders: 0, crack: 0, blue: 0 } },
   { key: "share", name: "2% shared", note: "1% goes back to your holders", split: { you: 0, holders: 100, crack: 0, blue: 0 } },
-  { key: "ink", name: "3% Inkubator", note: "Your holders, $CRACK and the Ink blue chips", split: { you: 0, holders: 100, crack: 60, blue: 40 } },
+  { key: "ink", name: "3% Inkubator", note: "Your holders, our fund and the Ink blue chips", split: { you: 0, holders: 100, crack: 60, blue: 40 } },
 ];
 export const presetOpen = (p: Split, open: Open) => valid(p, open);
 export const defaultSplit = (open: Open): Split => PRESETS.find((p) => p.key === (open.crack && open.blue ? "ink" : "share"))!.split;

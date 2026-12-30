@@ -7,8 +7,8 @@ export type InkStats = { txs: number; /** oldest check (in days ago) at which th
 export type Holding = { key: string; name: string; max: number; usd: number | null; nfts: number; has: boolean };
 export type BoostKey = "fomo" | "opensea" | "pump";
 export const BOOSTS: { key: BoostKey; name: string; hint: string; max: number }[] = [
-  { key: "pump", name: "Pump.fun", hint: "Solana wallet", max: 10 },
-  { key: "fomo", name: "Fomo", hint: "Wallet or @name", max: 5 },
+  { key: "pump", name: "Pump.fun", hint: "0x wallet", max: 10 },
+  { key: "fomo", name: "Fomo", hint: "0x or Solana wallet", max: 5 },
   { key: "opensea", name: "OpenSea", hint: "0x wallet", max: 5 },
 ];
 /** Links to things they already posted about Ink. */
@@ -54,14 +54,16 @@ export function holdingScore(h: Pick<Holding, "max" | "usd" | "nfts" | "has">) {
 export const holdScore = (hs: Holding[]) => r1(hs.reduce((a, h) => a + holdingScore(h), 0));
 
 export type Parts = { x: number; ethos: number; ink: number; hold: number; post: number; boost: number; past: number };
-/** "saved" is a Fomo username: there's no public way to check one, so the team looks at it and it adds no points. */
+/** "saved" is a Fomo username from an early application. It adds no points. */
 export type BoostState = "ok" | "empty" | "used" | "unchecked" | "saved";
 /** `n` is how many transactions we saw, `pump` whether Pump.fun's own program has a trading record for the wallet. */
 export type Boost = { w: string; s: BoostState; n?: number; pump?: boolean };
-/** A used wallet gets 2 points, rising to 5 at 200 transactions. A Pump.fun trading record adds 5 more. */
+/** A used wallet gets 2 points, rising to 5 at 200 transactions. Pump.fun counts double. Applications from before
+    December 30 may hold a Solana wallet there instead: it keeps its 5 points for a Pump.fun trading record. */
 export function boostScore(k: BoostKey, b: Boost | undefined) {
   if (b?.s !== "ok") return 0;
-  return r1((b.n == null ? 5 : 2 + 3 * logUp(b.n, 1, 200)) + (k === "pump" && b.pump ? 5 : 0));
+  const used = b.n == null ? 5 : 2 + 3 * logUp(b.n, 1, 200);
+  return r1(k !== "pump" ? used : b.w.startsWith("0x") ? used * 2 : used + (b.pump ? 5 : 0));
 }
 export type PastState = "ok" | "missing" | "author" | "topic" | "new";
 export type Past = { id: string; s: PastState };
@@ -80,6 +82,6 @@ export const STAGES = [
   { min: 25, name: "Fair" },
   { min: 45, name: "Good" },
   { min: 65, name: "Great" },
-  { min: 85, name: "Cracked" },
+  { min: 85, name: "Exceptional" },
 ];
 export const stage = (score: number) => [...STAGES].reverse().find((s) => score >= s.min) ?? STAGES[0];

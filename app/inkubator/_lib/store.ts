@@ -1,9 +1,12 @@
 import "server-only";
-/* Crack Card applications and Inkubator launches, kept in the shared Upstash store. Every key starts with "inkb:".
+/* Inkubator Card applications and Inkubator launches, kept in the shared Upstash store. Every key starts with "inkb:".
 
    inkb:p:<key hash>     an application waiting for its post, kept 5 days
    inkb:app              hash handle → application (private: only the owner export reads it)
-   inkb:lb               sorted set handle → score, earlier applications win ties
+   inkb:lb               sorted set handle → leaderboard points, earlier applications win ties
+   inkb:quests           hash quest id → quest added by the team
+   inkb:qc:<handle>      hash quest id → what this applicant handed in and earned
+   inkb:qr               hash handle|quest id → post waiting for the team's review
    inkb:w:<wallet>       the handle that signed with this wallet (one wallet, one application)
    inkb:bw:<wallet>      the handle that claimed this boost wallet
    inkb:ref:<handle>     set of applicants with a locked spot who named this handle as their referrer
@@ -44,6 +47,9 @@ export const K = {
   pending: (key: string) => `inkb:p:${sha(key).slice(0, 40)}`,
   apps: "inkb:app",
   board: "inkb:lb",
+  quests: "inkb:quests",
+  reviews: "inkb:qr",
+  claims: (h: string) => `inkb:qc:${h.toLowerCase()}`,
   wallet: (w: string) => `inkb:w:${w.toLowerCase()}`,
   boost: (w: string) => `inkb:bw:${/^0x/i.test(w) ? w.toLowerCase() : w}`,
   ref: (h: string) => `inkb:ref:${h.toLowerCase()}`,
