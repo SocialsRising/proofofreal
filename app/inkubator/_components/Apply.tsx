@@ -110,7 +110,7 @@ export function Apply() {
   const mine = app && !app.code ? `${SITE}${PATH}/card/${app.h}/${app.total}${color === "violet" ? "" : `-${color}`}` : `${SITE}${PATH}`;
   const oops = (at: string) => err?.at === at && <p className="err" role="alert">{err.m}</p>;
 
-  const text = app ? `My Ink Credit Score is ${app.total}\n\nI'm applying for the free Crack Card mint by @${X_TAG} on Ink.\n\nApply before Saturday 4 PM PST below\n${mine}${app.code ? `\n\n${app.code}` : ""}` : "";
+  const text = app ? `My Ink Credit Score is ${app.total}\n\nI'm applying for the free Crack Card mint by @${X_TAG} on Ink.\n\nApply before Saturday 4 PM PST below\n${SITE}${PATH}${app.code ? `\n\n${app.code}` : ""}` : "";
   const changed = app ? BOOSTS.filter((b) => (boost[b.key] ?? "").trim() !== (app.boosts[b.key]?.w ?? "")).length > 0 || ref.trim().replace(/^@/, "") !== app.ref : false;
 
   const tradeFields = (at: string) => BOOSTS.map((b) => { const got = app?.boosts[b.key], same = got && got.w === (boost[b.key] ?? "").trim(); return (
@@ -224,8 +224,8 @@ export function Apply() {
               <h2>Post to send your application</h2>
               {!closed && <><p className="soft">{app.code ? <>Someone else scanned @{app.h} too, so your post includes <span className="code">{app.code}</span> to prove it&apos;s you. Leave it in.</> : `Keep @${app.tag} in the post. It adds ${MAX.post} points.`}</p>
               <blockquote className="preview">{text}</blockquote>
-              {!app.code && <p className="soft">Your link shows your card on X. For a bigger picture, save your card and add it to the post.</p>}
-              <a className="btn main" href={`https://x.com/intent/post?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={() => { setWent(true); beacon("post_click"); publish(saved, app.code, color); }}>Post on X</a></>}
+              {!app.code && <p className="soft">Save your card and add the picture to your post.</p>}
+              <a className="btn main" href={`https://x.com/intent/post?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={() => { setWent(true); beacon("post_click"); }}>Post on X</a></>}
               <form onSubmit={(e) => { e.preventDefault(); void run("post", async () => {
                 try { show((await api<{ app: View }>("confirm", { ...saved, url })).app); setTimeout(() => document.getElementById("apply")?.scrollIntoView(), 50); }
                 catch (x) { const now = await api<{ app: View | null }>("status", saved).catch(() => null); if (now?.app) setApp(now.app); throw x; } // the code may be needed now

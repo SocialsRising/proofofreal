@@ -20,7 +20,7 @@ export const applyClosed = (now = Date.now()) => now >= APPLY_CLOSES;
 
 const day = (d: number) => Date.UTC(2027, 0, d, 8); // midnight Pacific, counted from January 1
 /** Crack Cards in total. */
-export const SUPPLY = 800;
+export const SUPPLY = 888;
 export const MINT_TEXT = "the week of January 4";
 export const WEEK: { key: string; day: string; when: string; from: number; to: number; title: string; text: string }[] = [
   { key: "apply", day: "Jan 2", when: "Until Saturday, Jan 2 at 4 PM PST", from: day(-1), to: APPLY_CLOSES, title: "Apply and climb", text: "Get your score, send your application and do quests to rank higher." },

@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { COLORS, cracksFor, finish, opened, type Color } from "../_lib/cracks";
 import { stage } from "../_lib/score";
+import { Art } from "./Art";
 
 /** Counts up to a new score, so the number and the cracks land together. */
 function useCount(to: number | null) {
@@ -28,6 +29,7 @@ export function Card({ score, busy, who, pic, title, color = "violet" }: { score
   const flat = (e: PointerEvent<HTMLDivElement>) => { e.currentTarget.style.removeProperty("--ry"); e.currentTarget.style.removeProperty("--rx"); };
   return (
     <div className="cc-wrap" onPointerMove={tilt} onPointerLeave={flat}>
+      {score == null && <div className="cc-back" aria-hidden><Art seed="back 1" color="pink" /><Art seed="back 4" color="teal" /></div>}
       <div className={`cc ${busy ? "busy" : ""}`} style={{ "--a": f.a, "--b": f.b, "--c": f.c, "--edge": f.edge, "--glow": f.glow } as CSSProperties} role="img" aria-label={score == null ? "A sample Crack Card" : `${who ? `@${who}'s` : "Your"} Crack Card. Ink Credit Score ${score}, ${stage(score).name}`}>
         <svg viewBox="0 0 640 404" aria-hidden>
           {cracks.map(({ at, d }, i) => {

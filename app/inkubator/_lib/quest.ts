@@ -13,7 +13,7 @@ export type Row = { h: string; avatar: string; pts: number };
 export type Board = { quests: Quest[]; top: Row[]; of: number };
 
 /** A friend counts once their application is in and their Ink Credit Score reaches FRIEND_SCORE. */
-export const FRIEND_SCORE = 50, FRIEND_POINTS = 10, FRIEND_MAX = 10;
+export const FRIEND_SCORE = 50, FRIEND_POINTS = 5, FRIEND_MAX = 4;
 /** The quest that's always there. The team adds the rest from its own page. */
 export const VISION: Quest = { id: "vision", title: "Share the vision", text: "Post about where Inkubator is going and the free mint, in your own words. Our team reads every one. Copied posts earn nothing.", kind: "post", points: 100, url: "", at: Date.UTC(2026, 11, 30, 8), ends: APPLY_CLOSES };
 
