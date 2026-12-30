@@ -4,7 +4,7 @@ import { place, quests, recount, reviews } from "../../../inkubator/_lib/board";
 import { APPLY_CLOSES } from "../../../inkubator/_lib/config";
 import { bad, body, isTeam, limited, ok, str } from "../../../inkubator/_lib/guard";
 import { cleanText } from "../../../inkubator/_lib/launch";
-import { QUEST_TOP, VISION, type Claim, type Quest, type Review } from "../../../inkubator/_lib/quest";
+import { QUEST_TOP, isFixed, type Claim, type Quest, type Review } from "../../../inkubator/_lib/quest";
 import { K, kv, kvMany, storeOn } from "../../../inkubator/_lib/store";
 import { postId } from "../../../inkubator/_lib/x";
 
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
       await kv("HSET", K.quests, q.id, JSON.stringify(q));
     } else if (act === "end") {
       const q = (await quests()).find((x) => x.id === str(b.id));
-      if (!q || q.id === VISION.id) return bad("That quest can't be ended here.", 404);
+      if (!q || isFixed(q.id)) return bad("That quest can't be ended here.", 404);
       await kv("HSET", K.quests, q.id, JSON.stringify({ ...q, ends: Math.min(q.ends, now) }));
     } else if (act === "review") {
       const h = str(b.h).toLowerCase(), qid = str(b.q), pts = Number(b.pts), raw = await kv<string | null>("HGET", K.reviews, `${h}|${qid}`), r = raw ? (JSON.parse(raw) as Review) : null;

@@ -1,6 +1,6 @@
 import "server-only";
 /* The leaderboard: works out each applicant's points and keeps the sorted board up to date. */
-import { FRIEND_SCORE, VISION, standing, type Board, type Claim, type Quest, type Review, type Standing } from "./quest";
+import { FRIEND_SCORE, LAUNCH_POST, VISION, standing, type Board, type Claim, type Quest, type Review, type Standing } from "./quest";
 import { K, boardScore, kv, kvMany, type App, type Cmd } from "./store";
 
 const pairs = <T,>(flat: string[] | null) => { const m = new Map<string, T>(); for (let i = 0; i < (flat?.length ?? 0); i += 2) m.set(flat![i], JSON.parse(flat![i + 1]) as T); return m; };
@@ -8,7 +8,7 @@ const counts = (friend: App, h: string) => friend.ref?.toLowerCase() === h && fr
 
 /** Every quest, newest first, including ended ones. */
 export async function quests(): Promise<Quest[]> {
-  return [...pairs<Quest>(await kv<string[]>("HGETALL", K.quests)).values(), VISION].sort((a, b) => b.at - a.at);
+  return [...pairs<Quest>(await kv<string[]>("HGETALL", K.quests)).values(), LAUNCH_POST, VISION].sort((a, b) => b.at - a.at);
 }
 /** Recounts one applicant and moves them on the board. Null if they haven't applied. */
 export async function place(handle: string): Promise<Standing | null> {

@@ -1,7 +1,7 @@
 "use client";
 /* Team only: review posts, add quests and end them. */
 import { useState } from "react";
-import { VISION, timeLeft, type Quest, type QuestKind, type Review } from "../_lib/quest";
+import { VISION, isFixed, timeLeft, type Quest, type QuestKind, type Review } from "../_lib/quest";
 
 type State = { quests: Quest[]; reviews: Review[] };
 const NEW = { title: "", text: "", kind: "comment" as QuestKind, url: "", points: "10", hours: "24" };
@@ -39,7 +39,7 @@ export function TeamQuests({ teamKey }: { teamKey: string }) {
         <button className="btn main" disabled={busy || n.title.trim().length < 3 || !n.points}>Add quest</button>
       </form>}
       {msg && <p className="soft" role="status">{msg}</p>}
-      {!!live.length && <ul className="split-list">{live.map((q) => <li key={q.id}><span>{q.title}<br /><span className="fine">{q.points} points. {timeLeft(q.ends)}</span></span>{q.id !== VISION.id && <button type="button" className="link" style={{ marginLeft: "auto" }} disabled={busy} onClick={() => { if (confirm(`End "${q.title}" now? Points already earned stay.`)) void act({ do: "end", id: q.id }); }}>End now</button>}</li>)}</ul>}
+      {!!live.length && <ul className="split-list">{live.map((q) => <li key={q.id}><span>{q.title}<br /><span className="fine">{q.points} points. {timeLeft(q.ends)}</span></span>{!isFixed(q.id) && <button type="button" className="link" style={{ marginLeft: "auto" }} disabled={busy} onClick={() => { if (confirm(`End "${q.title}" now? Points already earned stay.`)) void act({ do: "end", id: q.id }); }}>End now</button>}</li>)}</ul>}
     </div>
     {s && <div className="panel"><div className="quest-top"><h2>Posts to review</h2><button type="button" className="link" disabled={busy} onClick={() => void act({ do: "state" })}>Refresh</button></div>{s.reviews.length ? <ul className="quests">{s.reviews.map((r) => <ReviewRow key={r.h + r.q + r.url} r={r} act={act} />)}</ul> : <p className="soft">Nothing waiting.</p>}</div>}
   </>;

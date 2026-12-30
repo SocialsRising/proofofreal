@@ -14,8 +14,11 @@ export type Board = { quests: Quest[]; top: Row[]; of: number };
 
 /** A friend counts once their application is in and their Ink Credit Score reaches FRIEND_SCORE. */
 export const FRIEND_SCORE = 50, FRIEND_POINTS = 5, FRIEND_MAX = 4;
-/** The quest that's always there. The team adds the rest from its own page. */
+/** The two quests that are always there. The team adds the rest from its own page. */
 export const VISION: Quest = { id: "vision", title: "Share the vision", text: "Post about where Inkubator is going and the free mint, in your own words. Our team reads every one. Copied posts earn nothing.", kind: "post", points: 100, url: "", at: Date.UTC(2026, 11, 30, 8), ends: APPLY_CLOSES };
+/** The launch post. Counts comments from the moment it went up. We can check the comment, not the like or the repost. */
+export const LAUNCH_POST: Quest = { id: "launch-post", title: "Like, comment and repost", text: "Like and repost our launch post, leave a comment on it, then paste the link to your comment.", kind: "comment", points: 10, url: "https://x.com/socialsrising/status/2138346973430476923", at: 1798656621688, ends: APPLY_CLOSES };
+export const isFixed = (id: string) => id === VISION.id || id === LAUNCH_POST.id;
 
 /** What a vision post can earn. */
 export const VISION_GUIDE = [["A quick post", "Up to 15"], ["Your own take or a good meme", "Up to 40"], ["A thread, video or art with real effort", "Up to 100"]] as const;

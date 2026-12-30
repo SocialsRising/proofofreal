@@ -5,7 +5,7 @@ import type { View } from "../_lib/apply";
 import { api, beacon } from "../_lib/client";
 import { LINKS, PATH, SITE, X_TAG, applyClosed } from "../_lib/config";
 import { Rarity } from "./Rarity";
-import { FRIEND_MAX, FRIEND_POINTS, FRIEND_SCORE, VISION, VISION_GUIDE, timeLeft, type Board, type Quest, type Row } from "../_lib/quest";
+import { FRIEND_MAX, FRIEND_POINTS, FRIEND_SCORE, VISION, VISION_GUIDE, isFixed, timeLeft, type Board, type Quest, type Row } from "../_lib/quest";
 
 type Props = { app: View | null; saved: { key: string; x: string } | null; onApp: (a: View) => void };
 
@@ -62,7 +62,7 @@ export function Quests({ app, saved, onApp }: Props) {
   const total = app?.standing?.total;
   useEffect(() => { setClosed(applyClosed()); load(total != null); }, [load, total]);
   const link = app ? `${SITE}${PATH}?ref=${app.h}` : "", st = app?.standing, me = app?.in ? app.h.toLowerCase() : "";
-  const top = b?.top.slice(0, all ? 50 : 10) ?? [], daily = b?.quests.filter((q) => q.id !== VISION.id) ?? [];
+  const top = b?.top.slice(0, all ? 50 : 10) ?? [], daily = b?.quests.filter((q) => !isFixed(q.id)) ?? [];
   const props = { app, saved, onApp, onDone: () => load(true) };
   return (
     <section id="quests">
@@ -72,7 +72,7 @@ export function Quests({ app, saved, onApp }: Props) {
         <div>
           {!app?.in && !closed && <p className="notice">Quests count once your application is in. <a href="#apply">{app ? "Finish applying" : "Get your score"}</a></p>}
           <ul className="quests">
-            {b?.quests.filter((q) => q.id === VISION.id).map((q) => <Item key={q.id} q={q} {...props} />)}
+            {b?.quests.filter((q) => isFixed(q.id)).sort((a) => (a.id === VISION.id ? -1 : 1)).map((q) => <Item key={q.id} q={q} {...props} />)}
             {daily.map((q) => <Item key={q.id} q={q} {...props} />)}
             {b && !daily.length && <li className="qc"><Points n="?" end="points" /><div className="qc-in"><h3>Daily quests</h3><p className="soft">A new one drops here every day, each with its own theme. <a href={LINKS.x} target="_blank" rel="noopener noreferrer">Follow @{X_TAG}</a> to catch them early.</p></div></li>}
             {!closed && <li className="qc">
