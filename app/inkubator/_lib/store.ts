@@ -18,7 +18,7 @@ import "server-only";
    inkb:coin             hash token → launch record
    inkb:rl:<...>         rate limits, 10 minutes */
 import { createHash } from "node:crypto";
-import type { Boost, BoostKey, Holding, InkStats, Parts, Past, XStats } from "./score";
+import type { Boost, BoostKey, Holding, InkStats, Parts, XStats } from "./score";
 import type { Split } from "./fees";
 
 const URL_ = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL ?? "";
@@ -72,9 +72,7 @@ export type App = {
   x: XStats; ethos: number | null;
   w: string; signed: boolean; ink: InkStats | null; hold: Holding[];
   boosts: Partial<Record<BoostKey, Boost>>;
-  /** links to older posts about Ink, and their answers to the fun questions. Missing on the first applications. */
-  past?: Past[]; joke?: string; story?: string; notes?: string;
-  idea: string; post: string;
+  post: string;
   /** X username of whoever referred them, "" if none. Missing on applications from before we asked. */
   ref?: string;
   parts: Parts; total: number;

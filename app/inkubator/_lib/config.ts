@@ -19,10 +19,12 @@ export const CLOSES_TEXT = "Saturday, January 2 at 4 PM PST";
 export const applyClosed = (now = Date.now()) => now >= APPLY_CLOSES;
 
 const day = (d: number) => Date.UTC(2027, 0, d, 8); // midnight Pacific, counted from January 1
+/** Crack Cards in total. */
+export const SUPPLY = 800;
 export const MINT_TEXT = "the week of January 4";
 export const WEEK: { key: string; day: string; when: string; from: number; to: number; title: string; text: string }[] = [
   { key: "apply", day: "Jan 2", when: "Until Saturday, Jan 2 at 4 PM PST", from: day(-1), to: APPLY_CLOSES, title: "Apply and climb", text: "Get your score, send your application and do quests to rank higher." },
-  { key: "mint", day: "Jan 4", when: "The week of January 4", from: day(4), to: day(9), title: "Free mint on OpenSea", text: "Picked wallets mint their Crack Card for free." },
+  { key: "mint", day: "Jan 4", when: "The week of January 4", from: day(4), to: day(9), title: "Free mint on OpenSea", text: `Picked wallets mint their Crack Card for free. There are ${SUPPLY} in total.` },
   { key: "play", day: "Then", when: "After the mint", from: day(9), to: day(40), title: "Reveal, games and launches", text: "Card art first, then new experiments. Dates go out on X and Discord." },
 ];
 
@@ -59,12 +61,12 @@ export const HIDDEN_COINS: string[] = [];
 
 /** What the Ink Credit Score looks at on Ink. */
 export const HOLDINGS: { key: string; name: string; token?: Addr; nft?: Addr; max: number }[] = [
-  { key: "hkt", name: "HKT", token: "0xcf010BA185Fd6ee6027b141e2C32614D673f8258", max: 5 },
-  { key: "sentry", name: "SENTRY", token: "0x33Fff28D963ecD1aF7BFcfFD271B688a137D46B8", max: 5 },
-  { key: "quotron", name: "QUOTRON", token: "0xfe858a0Dd13DB45Cc11E89902B44e139865e2012", nft: "0x69b56842c64bBEAa58A7B7659761059E34147Be1", max: 5 },
-  { key: "wired", name: "WIRED", token: "0xC7d264d906B488ef6660005af5450c979F58006c", nft: "0x7c701C0148E0e965065AA05E008AC9341E6eFC6c", max: 5 },
-  { key: "thinkers", name: "Thinkers", token: "0xc22727c038dAe1F8C65ee381A25450e14cBA30C3", nft: "0xf0Eb4D1EE2278b0874fb68Af83E6443c04AF7300", max: 2.5 },
-  { key: "templars", name: "Templars of the Storm", nft: "0x46625E7de9894D83fca49E79cB53B5C25550cE99", max: 2.5 },
+  { key: "hkt", name: "HKT", token: "0xcf010BA185Fd6ee6027b141e2C32614D673f8258", max: 8 },
+  { key: "sentry", name: "SENTRY", token: "0x33Fff28D963ecD1aF7BFcfFD271B688a137D46B8", max: 8 },
+  { key: "quotron", name: "QUOTRON", token: "0xfe858a0Dd13DB45Cc11E89902B44e139865e2012", nft: "0x69b56842c64bBEAa58A7B7659761059E34147Be1", max: 8 },
+  { key: "wired", name: "WIRED", token: "0xC7d264d906B488ef6660005af5450c979F58006c", nft: "0x7c701C0148E0e965065AA05E008AC9341E6eFC6c", max: 8 },
+  { key: "thinkers", name: "Thinkers", token: "0xc22727c038dAe1F8C65ee381A25450e14cBA30C3", nft: "0xf0Eb4D1EE2278b0874fb68Af83E6443c04AF7300", max: 4 },
+  { key: "templars", name: "Templars of the Storm", nft: "0x46625E7de9894D83fca49E79cB53B5C25550cE99", max: 4 },
 ];
 
 export const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;

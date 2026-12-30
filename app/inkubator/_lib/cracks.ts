@@ -1,7 +1,7 @@
 /* What makes each Crack Card its own: gold cracks grown from the X handle (same handle, same cracks), a finish that
    follows the score, and a title from whatever scored best. Pure functions on a 640 by 404 card, shared by the page and
    the share image. */
-import { MAX, MAX_BOOST, MAX_PAST, STAGES, stage, type Parts } from "./score";
+import { MAX, MAX_BOOST, STAGES, stage, type Parts } from "./score";
 
 export const CARD = { w: 640, h: 404, /** the portrait, which the cracks spread out from */ pic: { x: 424, y: 48, size: 168 } };
 const CX = CARD.pic.x + CARD.pic.size / 2, CY = CARD.pic.y + CARD.pic.size / 2;
@@ -51,7 +51,7 @@ export const FINISH = [
 ];
 export const finish = (score: number) => FINISH[STAGES.indexOf(stage(score))];
 
-const TITLES: [keyof Parts, number, string][] = [["ink", MAX.ink, "Ink regular"], ["hold", MAX.hold, "Ink holder"], ["boost", MAX_BOOST, "Certified degen"], ["past", MAX_PAST, "Ink poster"], ["ethos", MAX.ethos, "Trusted by many"], ["x", MAX.x, "Timeline veteran"]];
+const TITLES: [keyof Parts, number, string][] = [["ink", MAX.ink, "Ink regular"], ["hold", MAX.hold, "Ink holder"], ["boost", MAX_BOOST, "Certified degen"], ["ethos", MAX.ethos, "Trusted by many"], ["x", MAX.x, "Timeline veteran"]];
 /** A title from the applicant's best category. It never says which coins or how much. */
 export function title(p: Parts) {
   const best = TITLES.map(([k, max, name]) => ({ name, v: (p[k] ?? 0) / max })).sort((a, b) => b.v - a.v)[0];

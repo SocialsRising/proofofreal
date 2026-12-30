@@ -22,7 +22,7 @@ function Item({ q, app, saved, onApp, onDone }: Props & { q: Quest; onDone: () =
   }
   return (
     <li className={`qc ${q.id === VISION.id ? "star" : ""} ${mine?.s === "ok" ? "done" : ""}`}>
-      <Points n={mine?.s === "ok" ? `+${mine.pts}` : `${q.points}${q.id === VISION.id ? "+" : ""}`} top={mine?.s === "ok" ? "" : q.kind === "post" ? "up to" : ""} end={mine?.s === "ok" ? "earned" : "points"} />
+      <Points n={mine?.s === "ok" ? `+${mine.pts}` : String(q.points)} top={mine?.s === "ok" ? "" : q.kind === "post" ? "up to" : ""} end={mine?.s === "ok" ? "earned" : "points"} />
       <div className="qc-in">
       <h3>{q.title}</h3>
       {q.text && <p className="soft">{q.text}</p>}

@@ -11,7 +11,7 @@ function ReviewRow({ r, act }: { r: Review; act: (b: object) => Promise<void> })
   return <li className="quest">
     <div className="quest-top"><h3>@{r.h}</h3><span className="fine">{r.title}, score {r.score}</span></div>
     <p className="quote">{r.text}</p>
-    <div className="step-row"><a className="btn text small" href={r.url} target="_blank" rel="noopener noreferrer">Open on X</a>{(r.q === VISION.id ? [0, 30, 80, 140, 200] : [0, ...new Set([0.4, 0.7, 1].map((k) => Math.max(1, Math.round(r.max * k))))]).map((n) => <button key={n} type="button" className="btn line small" onClick={() => void give(n)}>{n || "No points"}</button>)}</div>
+    <div className="step-row"><a className="btn text small" href={r.url} target="_blank" rel="noopener noreferrer">Open on X</a>{(r.q === VISION.id ? [0, 15, 40, 70, 100] : [0, ...new Set([0.4, 0.7, 1].map((k) => Math.max(1, Math.round(r.max * k))))]).map((n) => <button key={n} type="button" className="btn line small" onClick={() => void give(n)}>{n || "No points"}</button>)}</div>
     <form className="scan-row" onSubmit={(e) => { e.preventDefault(); void give(Number(pts)); }}><input value={pts} onChange={(e) => setPts(e.target.value.replace(/\D/g, ""))} placeholder={`Or type 0 to ${r.max}`} aria-label={`Points for @${r.h}`} inputMode="numeric" /><button className="btn main small" disabled={!pts}>Give points</button></form>
   </li>;
 }

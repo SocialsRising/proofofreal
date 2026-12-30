@@ -1,6 +1,6 @@
 import "server-only";
 /* Public X lookups (no X API key): vxtwitter first, fxtwitter as a backup. They only see what anyone can see. */
-import type { Past, XStats } from "./score";
+import type { XStats } from "./score";
 
 async function get(u: string): Promise<{ j: Record<string, unknown> | null; status: number }> {
   try {
@@ -64,15 +64,6 @@ export function checkPost(p: Post, id: string, want: { handle: string; /** only 
   if (!/crack|inkubator|ink credit/i.test(p.text)) return "That post doesn't mention the Crack Card. Use the Post on X button to make a new one.";
   if (want.code && !p.text.toUpperCase().includes(want.code)) return `Someone else scanned @${want.handle} too. To prove it's you, post again with ${want.code} in it.`;
   return null;
-}
-
-/** Whether a post is about Ink the chain, not tattoos. */
-export const aboutInk = (t: string) => /inkonchain|inkubator|hookit|\bink\s?(chain|l2|network|mainnet|ecosystem|season)\b/i.test(t) || (/(^|[^\w])[$#@]?ink\b/i.test(t) && /kraken|chain|\bl2\b|superchain|airdrop|nfts?\b|mint|token|defi|bridg|\beth\b|crypto|dapp|swap/i.test(t));
-/** Checks a link to something the applicant posted about Ink before they applied. */
-export async function pastPost(id: string, handle: string, before: number): Promise<Past> {
-  if (postTime(id) >= before) return { id, s: "new" };
-  const p = await post(id);
-  return { id, s: !p ? "missing" : p.author.toLowerCase() !== handle.toLowerCase() ? "author" : aboutInk(p.text) ? "ok" : "topic" };
 }
 
 export type Ethos = { score: number; handle: string; name: string; avatar: string; created: number | null };

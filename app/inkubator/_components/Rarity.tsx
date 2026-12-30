@@ -1,6 +1,7 @@
 /* Why rank matters: better odds of a rarer card, and what rarer cards are planned to get. No numbers until they're set. */
 import type { CSSProperties } from "react";
 import { FINISH, cracksFor, opened } from "../_lib/cracks";
+import { SUPPLY } from "../_lib/config";
 
 const STEPS = [0, 2, 3, 4], SHOW = [8, 40, 70, 100];
 export function Rarity() {
@@ -8,7 +9,7 @@ export function Rarity() {
     <div className="rare">
       <div className="rare-say">
         <h3>Rank higher, get rarer</h3>
-        <p>The higher you finish, the better your odds of a mint spot and a rarer Crack Card.</p>
+        <p>There are {SUPPLY} Crack Cards in total. The higher you finish, the better your odds of a mint spot and a rarer Crack Card.</p>
         <p><b>Rarer cards are planned to get a bigger share of launchpad fees.</b></p>
         <p className="fine">Rarities and shares get announced before the mint and can change. Fees depend on trading, so they aren&apos;t guaranteed. The art here is an example.</p>
       </div>

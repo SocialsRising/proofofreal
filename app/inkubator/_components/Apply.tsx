@@ -5,9 +5,9 @@ import { useAccount } from "wagmi";
 import { signMessage } from "wagmi/actions";
 import type { View } from "../_lib/apply";
 import { api, beacon, compact, invitedBy, plainError, usd } from "../_lib/client";
-import { HOLDINGS, LINKS, MINT_TEXT, PATH, SITE, X_TAG, applyClosed, short } from "../_lib/config";
+import { HOLDINGS, LINKS, MINT_TEXT, PATH, SITE, SUPPLY, X_TAG, applyClosed, short } from "../_lib/config";
 import { walletMessage } from "../_lib/message";
-import { stage, BOOSTS, MAX, MAX_BOOST, MAX_EXTRA_CREDIT, MAX_PAST, PAST_EACH, PAST_MAX, boostScore, holdingScore, type Boost, type BoostKey, type PastState } from "../_lib/score";
+import { stage, BOOSTS, MAX, MAX_BOOST, boostScore, holdingScore, type Boost, type BoostKey } from "../_lib/score";
 import { inkWagmi } from "../_lib/wagmi";
 import { Card } from "./Card";
 import { Countdown } from "./Countdown";
@@ -24,17 +24,8 @@ const write = (s: Saved | null) => { try { if (s) localStorage.setItem(SAVED, JS
 const pts = (n: number) => String(Math.round(n * 10) / 10);
 const years = (t: number) => { const y = (Date.now() - t) / 31_557_600_000; return y >= 1 ? `${Math.floor(y)} ${Math.floor(y) === 1 ? "year" : "years"} old` : "Under a year old"; };
 const plural = (n: number, one: string) => `${pts(n)} ${one}${n === 1 ? "" : "s"}`;
-const boostText = (k: BoostKey, b: Boost) => b.s === "ok" ? `${k === "pump" && !b.w.startsWith("0x") ? (b.pump ? "Pump.fun trades found. " : "Active wallet, but no Pump.fun trades found. ") : ""}Added ${plural(boostScore(k, b), "point")}`
-  : { empty: "No activity on this wallet yet", used: "Already used. Each field needs its own wallet", unchecked: "Couldn't check it. Save again in a minute", saved: "Names don't earn points. Use your Fomo wallet" }[b.s];
-const PAST_TEXT: Record<PastState, string> = { ok: `counts, ${PAST_EACH} points`, missing: "we can't see it, so check it's public", author: "it's from another account", topic: "it doesn't mention Ink", new: "it's newer than your scan" };
-const ASKS = [
-  { key: "joke", label: "Your best joke", hint: "" },
-  { key: "story", label: "Your worst trade ever", hint: "What happened?" },
-  { key: "idea", label: "A degen game you'd build on Ink", hint: "" },
-  { key: "notes", label: "Anything else we should know?", hint: "" },
-] as const;
-type Asks = Record<(typeof ASKS)[number]["key"], string>;
-const NONE: Asks = { joke: "", story: "", idea: "", notes: "" };
+const boostText = (k: BoostKey, b: Boost) => b.s === "ok" ? `Added ${plural(boostScore(k, b), "point")}`
+  : { empty: "No activity on this wallet yet", used: "Already used. Each field needs its own wallet", unchecked: "Couldn't check it. Save again in a minute" }[b.s];
 
 /** The bonus for each project we look for in the main wallet. */
 const BLUE = HOLDINGS.filter((h) => h.max >= 5), ALSO = HOLDINGS.filter((h) => h.max < 5);
@@ -82,11 +73,11 @@ function SaveCard({ who, score, saved, share, code }: { who: string; score: numb
 export function Apply() {
   const [app, setApp] = useState<View | null>(null), [saved, setSaved] = useState<Saved | null>(null);
   const [handle, setHandle] = useState(""), [url, setUrl] = useState(""), [wallet, setWallet] = useState(""), [paste, setPaste] = useState<string | null>(null), [went, setWent] = useState(false);
-  const [boost, setBoost] = useState<Partial<Record<BoostKey, string>>>({}), [asks, setAsks] = useState<Asks>(NONE), [past, setPast] = useState(""), [ref, setRef] = useState("");
+  const [boost, setBoost] = useState<Partial<Record<BoostKey, string>>>({}), [ref, setRef] = useState("");
   const [closed, setClosed] = useState(false), [busy, setBusy] = useState(""), [err, setErr] = useState<{ at: string; m: string } | null>(null);
   const { address, connector } = useAccount(), openWallet = useOpenWallet();
 
-  const show = (a: View) => { setApp(a); setAsks({ joke: a.joke, story: a.story, idea: a.idea, notes: a.notes }); setPast(a.past.map((p) => `https://x.com/${a.h}/status/${p.id}`).join("\n")); setRef(a.ref); setBoost(Object.fromEntries(BOOSTS.map((b) => [b.key, a.boosts[b.key]?.w ?? ""]))); };
+  const show = (a: View) => { setApp(a); setRef(a.ref); setBoost(Object.fromEntries(BOOSTS.map((b) => [b.key, a.boosts[b.key]?.w ?? ""]))); };
   useEffect(() => {
     beacon("view"); setRef(invitedBy()); setClosed(applyClosed());
     const s = read();
@@ -104,7 +95,7 @@ export function Apply() {
   }
   async function save(extra: { x?: string; wallet?: string; sig?: string; issued?: string } = {}) {
     const x = extra.x ?? app?.h ?? handle;
-    const r = await api<{ key: string; app: View }>("apply", { key: saved?.key, x, wallet: extra.wallet ?? app?.wallet ?? "", sig: extra.sig, issued: extra.issued, boosts: boost, past, ...asks, ref });
+    const r = await api<{ key: string; app: View }>("apply", { key: saved?.key, x, wallet: extra.wallet ?? app?.wallet ?? "", sig: extra.sig, issued: extra.issued, boosts: boost, ref });
     const s = { key: r.key, x: r.app.h };
     write(s); setSaved(s); show(r.app);
   }
@@ -114,13 +105,13 @@ export function Apply() {
     const sig = await signMessage(inkWagmi, { account: address, connector: connector as never, message: walletMessage(app.h, address, issued) });
     await save({ wallet: address, sig, issued }); setPaste(null);
   });
-  const reset = () => { write(null); setSaved(null); setApp(null); setHandle(""); setWallet(address ?? ""); setPaste(null); setWent(false); setUrl(""); setBoost({}); setAsks(NONE); setPast(""); setRef(invitedBy()); setErr(null); };
+  const reset = () => { write(null); setSaved(null); setApp(null); setHandle(""); setWallet(address ?? ""); setPaste(null); setWent(false); setUrl(""); setBoost({}); setRef(invitedBy()); setErr(null); };
   // The personal link shows this person's own card on X. If someone else claims the account too, use the plain page.
   const mine = app && !app.code ? `${SITE}${PATH}/card/${app.h}/${app.total}` : `${SITE}${PATH}`;
   const oops = (at: string) => err?.at === at && <p className="err" role="alert">{err.m}</p>;
 
   const text = app ? `My Ink Credit Score is ${app.total}\n\nI'm applying for the free Crack Card mint by @${X_TAG} on Ink.\n\nApply before Saturday 4 PM PST below\n${mine}${app.code ? `\n\n${app.code}` : ""}` : "";
-  const changed = app ? BOOSTS.filter((b) => (boost[b.key] ?? "").trim() !== (app.boosts[b.key]?.w ?? "")).length > 0 || ASKS.some((q) => asks[q.key].trim() !== app[q.key]) || past.trim() !== app.past.map((p) => `https://x.com/${app.h}/status/${p.id}`).join("\n") || ref.trim().replace(/^@/, "") !== app.ref : false;
+  const changed = app ? BOOSTS.filter((b) => (boost[b.key] ?? "").trim() !== (app.boosts[b.key]?.w ?? "")).length > 0 || ref.trim().replace(/^@/, "") !== app.ref : false;
 
   const tradeFields = (at: string) => BOOSTS.map((b) => { const got = app?.boosts[b.key], same = got && got.w === (boost[b.key] ?? "").trim(); return (
     <div key={b.key}>
@@ -135,7 +126,7 @@ export function Apply() {
       <Fissure />
       {!app && <div className="pass-top">
         <h1>What&apos;s your Ink Credit Score?</h1>
-        <p className="lead">Find out in seconds, then apply for the Crack Card, the free mint from Inkubator. <a href="#vision">Read the vision</a></p>
+        <p className="lead">Find out in seconds, then apply for the Crack Card, a free mint of {SUPPLY} from Inkubator. <a href="#vision">Read the vision</a></p>
       </div>}
       <div className="pass-card"><Card score={app ? app.total : null} busy={busy === "scan" || busy === "load"} who={app?.h} pic={app?.avatar} title={app ? title(app.parts) : undefined} />{app ? <SaveCard key={`${app.h}${app.total}`} who={app.h} score={app.total} saved={saved} share={mine} code={app.code} /> : !closed && <Countdown onEnd={() => setClosed(true)} />}</div>
       <div className="pass-main slip">
@@ -196,8 +187,7 @@ export function Apply() {
             <Part name="X account" got={app.parts.x} max={MAX.x}>{[app.x.created && years(app.x.created), app.x.followers != null && `${compact(app.x.followers)} followers`, app.x.posts != null && `${compact(app.x.posts)} posts`].filter(Boolean).join(", ")}{app.x.followers == null && `${app.x.created ? ". " : ""}${app.in ? "We couldn't read your follower count" : app.x.created ? "Your followers get counted when you post" : "We can't read this profile yet. Check the spelling. If it's right, your post fills this in"}`}</Part>
             <Part name="Ethos" got={app.parts.ethos} max={MAX.ethos}>{app.ethos == null ? <>No Ethos profile found. <a href="https://app.ethos.network" target="_blank" rel="noopener noreferrer">Make one on Ethos</a></> : `Credibility score ${app.ethos.toLocaleString("en-US")}`}</Part>
             <Part name="Ink activity" got={app.parts.ink} max={MAX.ink}>{app.ink ? `${app.ink.txs === 1 ? "1 transaction" : `${compact(app.ink.txs)} transactions`}${app.ink.since ? `, active for over ${app.ink.since === 365 ? "a year" : `${app.ink.since} days`}` : ""}` : "Add your main wallet below"}</Part>
-            <Part name="Trading apps" got={app.parts.boost} max={MAX_BOOST}>{BOOSTS.filter((b) => app.boosts[b.key]).map((b) => `${b.name} ${app.boosts[b.key]!.s === "ok" ? pts(boostScore(b.key, app.boosts[b.key])) : app.boosts[b.key]!.s === "saved" ? "saved" : "0"}`).join(", ") || "Pump.fun, Fomo and OpenSea"}</Part>
-            <Part name="Past Ink posts" got={app.parts.past} max={MAX_PAST}>{app.past.length ? `${app.past.filter((p) => p.s === "ok").length} of ${app.past.length} count` : "Things you already posted about Ink"}</Part>
+            <Part name="Trading apps" got={app.parts.boost} max={MAX_BOOST}>{BOOSTS.filter((b) => app.boosts[b.key]).map((b) => `${b.name} ${app.boosts[b.key]!.s === "ok" ? pts(boostScore(b.key, app.boosts[b.key])) : "0"}`).join(", ") || "Pump.fun, Fomo and OpenSea"}</Part>
           </ul>
 
           {!closed && (!app.signed || paste !== null || (address && address.toLowerCase() !== app.wallet)) && <div className="step" id="wallet">
@@ -220,17 +210,10 @@ export function Apply() {
           </div>}
 
           {!closed && <details className="step">
-            <summary><h2>Extra bonuses</h2><span className="num">{pts(app.parts.boost + app.parts.past)} <i>of {MAX_EXTRA_CREDIT}</i></span></summary>
+            <summary><h2>Extra bonuses</h2><span className="num">{pts(app.parts.boost)} <i>of {MAX_BOOST}</i></span></summary>
             <form className="boosts" onSubmit={(e) => { e.preventDefault(); void run("boost", () => save()); }}>
               <p className="soft">Not holding much on Ink? Earn points here instead. It&apos;s all optional.</p>
-              <div>
-                <label htmlFor="b-past">Links to your past posts about Ink <i>{PAST_EACH} points each, up to {PAST_MAX}</i></label>
-                <textarea id="b-past" rows={3} maxLength={600} value={past} onChange={(e) => setPast(e.target.value)} placeholder="https://x.com/you/status/…" spellCheck={false} />
-                {app.past.map((p, i) => <span key={p.id} className={`fine ${p.s === "ok" ? "good" : ""}`}>Link {i + 1}: {PAST_TEXT[p.s]}</span>)}
-              </div>
               <div className="pair">{tradeFields("b")}{refField("b-ref")}</div>
-              <p className="soft">Our team reads the answers below. They don&apos;t add points, but a good one can help when we pick.</p>
-              {ASKS.map((q) => <div key={q.key}><label htmlFor={`b-${q.key}`}>{q.label}</label><textarea id={`b-${q.key}`} rows={2} maxLength={280} value={asks[q.key]} onChange={(e) => setAsks({ ...asks, [q.key]: e.target.value })} placeholder={q.hint} /></div>)}
               <button className="btn line" disabled={!!busy || !changed}>{busy === "boost" ? "Checking…" : "Save extra bonuses"}</button>
               {oops("boost")}
             </form>
@@ -258,8 +241,8 @@ export function Apply() {
             </div>
           )}
 
-          <p className="fine">{app.signed && `Verified with ${short(app.wallet)}. `}Your wallets and answers stay private. Only your X name, picture and points are public. {!closed && <button type="button" className="link" disabled={!!busy} onClick={() => void run("out", () => save())}>{busy === "out" ? "Checking…" : "Refresh my score"}</button>} {app.in
-            ? <button type="button" className="link" disabled={!!busy} onClick={() => { if (confirm("Withdraw your application? Your spot, answers and saved wallets are deleted.")) void run("out", async () => { await api("apply", saved, "DELETE"); reset(); }); }}>Withdraw my application</button>
+          <p className="fine">{app.signed && `Verified with ${short(app.wallet)}. `}Your wallets stay private. Only your X name, picture and points are public. {!closed && <button type="button" className="link" disabled={!!busy} onClick={() => void run("out", () => save())}>{busy === "out" ? "Checking…" : "Refresh my score"}</button>} {app.in
+            ? <button type="button" className="link" disabled={!!busy} onClick={() => { if (confirm("Withdraw your application? Your spot and saved wallets are deleted.")) void run("out", async () => { await api("apply", saved, "DELETE"); reset(); }); }}>Withdraw my application</button>
             : <button type="button" className="link" onClick={reset}>Use a different handle</button>}</p>
           {oops("out")}
         </>}

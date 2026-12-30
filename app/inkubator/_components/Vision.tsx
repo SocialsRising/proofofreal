@@ -1,7 +1,7 @@
 "use client";
 /* The long-term plan, short enough to read on a phone. Shown on the main page and on its own page for sharing. */
 import { beacon } from "../_lib/client";
-import { PATH, SITE, X_TAG, applyClosed } from "../_lib/config";
+import { PATH, SITE, SUPPLY, X_TAG, applyClosed } from "../_lib/config";
 
 const MAKE = ["Multiplayer onchain games", "Tokenized stock experiments", "Social and competitive trading", "Prediction markets", "AI games and apps", "The wild idea you've been sitting on"];
 const HOLD = ["First access to new experiments", "Games and competitions for holders", "Quests with reward multipliers", "A share of launchpad fees and blue chip rewards, bigger for rarer cards", "Airdrops from projects we incubate"];
@@ -35,7 +35,7 @@ export function Vision({ page, by }: { /** true on its own page */ page?: boolea
       </div>
 
       <div className="v-row">
-        <div><h3>The Crack Card gets you in</h3><p className="soft">A free mint for our earliest supporters, in different rarities and colors. A higher leaderboard rank means better odds of a rare one.</p></div>
+        <div><h3>The Crack Card gets you in</h3><p className="soft">A free mint of {SUPPLY} for our earliest supporters, in different rarities and colors. A higher leaderboard rank means better odds of a rare one.</p></div>
         <div><p>Planned for holders:</p><ul className="v-hold">{HOLD.map((m) => <li key={m}>{m}</li>)}</ul><p className="fine">These are plans and can change. The card is free and isn&apos;t an investment.</p></div>
       </div>
 

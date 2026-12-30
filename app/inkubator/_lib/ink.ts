@@ -1,9 +1,8 @@
 import "server-only";
 /* Read-only wallet checks: Ink history and holdings, plus how active a trading wallet is. */
-import { createHash } from "node:crypto";
 import { createPublicClient, defineChain, erc20Abi, fallback, formatUnits, http, type Address } from "viem";
 import { HOLDINGS, INK_ID, MULTICALL3, RPCS } from "./config";
-import type { Boost, BoostKey, Holding, InkStats } from "./score";
+import type { Boost, Holding, InkStats } from "./score";
 
 const chain = defineChain({ id: INK_ID, name: "Ink", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: { default: { http: RPCS } }, contracts: { multicall3: { address: MULTICALL3 } } });
 export const ink = createPublicClient({ chain, transport: fallback(RPCS.map((u) => http(u, { timeout: 9_000, retryCount: 1, batch: { batchSize: 20, wait: 8 } }))) });
@@ -61,60 +60,12 @@ const rpc = async (url: string, method: string, params: unknown[]) => {
   return j.result;
 };
 const EVM = [RPCS[0], "https://mainnet.base.org", "https://ethereum-rpc.publicnode.com", "https://bsc-rpc.publicnode.com"];
-const SOL = ["https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com"];
 
 export const isEvm = (a: string) => /^0x[0-9a-fA-F]{40}$/.test(a);
-const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-/** A Solana address is 32 bytes in base 58. */
-export function isSolana(a: string) {
-  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)) return false;
-  let n = BigInt(0);
-  for (const c of a) n = n * BigInt(58) + BigInt(B58.indexOf(c));
-  const zeros = a.match(/^1*/)![0].length;
-  const bytes = n === BigInt(0) ? 0 : Math.ceil(n.toString(16).length / 2);
-  return zeros + bytes === 32;
-}
-export const isName = (a: string) => /^@?[A-Za-z0-9_.]{2,30}$/.test(a) && !/^0x/i.test(a);
-export const fits = (k: BoostKey, a: string) => (isEvm(a) || (k === "fomo" && isSolana(a)));
 
-/* Pump.fun keeps a small account on Solana for each wallet that buys there, at an address worked out from the wallet. If
-   that account exists, the wallet has traded on Pump.fun. Read straight from the chain, no Pump.fun login or key. */
-const PUMP = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P";
-const bytes = (a: string) => { let n = BigInt(0); for (const c of a) n = n * BigInt(58) + BigInt(B58.indexOf(c)); return Buffer.from(n.toString(16).padStart(64, "0"), "hex"); };
-const base58 = (b: Buffer) => { let n = BigInt("0x" + b.toString("hex")), s = ""; while (n > BigInt(0)) { s = B58[Number(n % BigInt(58))] + s; n /= BigInt(58); } for (const x of b) { if (x) break; s = "1" + s; } return s; };
-const P = (BigInt(1) << BigInt(255)) - BigInt(19);
-const pow = (b: bigint, e: bigint) => { let r = BigInt(1); for (b %= P; e > BigInt(0); e >>= BigInt(1)) { if (e & BigInt(1)) r = (r * b) % P; b = (b * b) % P; } return r; };
-const D = ((P - BigInt(121665)) * pow(BigInt(121666), P - BigInt(2))) % P;
-/** Whether 32 bytes are a point on ed25519. Program addresses are the ones that aren't. */
-export function onCurve(b: Buffer) {
-  const y = BigInt("0x" + Buffer.from(b).reverse().toString("hex")) & ((BigInt(1) << BigInt(255)) - BigInt(1));
-  if (y >= P) return false;
-  const y2 = (y * y) % P, u = (y2 + P - BigInt(1)) % P, v = (D * y2 + BigInt(1)) % P, x2 = (u * pow(v, P - BigInt(2))) % P;
-  return x2 === BigInt(0) ? !(b[31] & 128) : pow(x2, (P - BigInt(1)) / BigInt(2)) === BigInt(1);
-}
-export function pumpRecord(wallet: string) {
-  for (let i = 255; i >= 0; i--) {
-    const h = createHash("sha256").update(Buffer.concat([Buffer.from("user_volume_accumulator"), bytes(wallet), Buffer.from([i]), bytes(PUMP), Buffer.from("ProgramDerivedAddress")])).digest();
-    if (!onCurve(h)) return base58(h);
-  }
-  return "";
-}
-
-/** How active a wallet is, and for Pump.fun whether it has a trading record there. */
-export async function trades(k: BoostKey, a: string): Promise<Pick<Boost, "s" | "n" | "pump">> {
-  if (isEvm(a)) {
-    const r = await Promise.allSettled(EVM.map((u) => rpc(u, "eth_getTransactionCount", [a, "latest"])));
-    const n = r.reduce((t, x) => t + (x.status === "fulfilled" ? Number(x.value) || 0 : 0), 0);
-    return n > 0 ? { s: "ok", n } : { s: r.some((x) => x.status === "rejected") ? "unchecked" : "empty" };
-  }
-  for (const u of SOL) {
-    try {
-      const [n, rec] = await Promise.all([
-        rpc(u, "getSignaturesForAddress", [a, { limit: 200 }]).then((x) => (x as unknown[]).length),
-        k === "pump" ? rpc(u, "getAccountInfo", [pumpRecord(a), { encoding: "base64" }]).then((x) => (x as { value?: { owner?: string } | null })?.value?.owner === PUMP) : undefined,
-      ]);
-      return n || rec ? { s: "ok", n: Math.max(n, 1), ...(k === "pump" && { pump: rec }) } : { s: "empty" };
-    } catch {}
-  }
-  return { s: "unchecked" };
+/** How active a wallet is, counted on Ink, Base, Ethereum and BNB Chain. */
+export async function trades(a: string): Promise<Pick<Boost, "s" | "n">> {
+  const r = await Promise.allSettled(EVM.map((u) => rpc(u, "eth_getTransactionCount", [a, "latest"])));
+  const n = r.reduce((t, x) => t + (x.status === "fulfilled" ? Number(x.value) || 0 : 0), 0);
+  return n > 0 ? { s: "ok", n } : { s: r.some((x) => x.status === "rejected") ? "unchecked" : "empty" };
 }

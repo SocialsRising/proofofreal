@@ -3,13 +3,13 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import type { Address } from "viem";
 import { place } from "./board";
-import { X_TAG } from "./config";
-import { holdings, ink, inkStats, isName, isSolana, trades } from "./ink";
+import { HOLDINGS, X_TAG } from "./config";
+import { holdings, ink, inkStats, trades } from "./ink";
 import { MESSAGE_MINUTES, walletMessage } from "./message";
 import type { Standing } from "./quest";
-import { BOOSTS, tally, type Boost, type BoostKey, type Past } from "./score";
+import { BOOSTS, tally, type Boost, type BoostKey } from "./score";
 import { K, PENDING_TTL, kv, kvMany, release, sha, take, type App, type Cmd } from "./store";
-import { ethos, pastPost, profile, type Profile } from "./x";
+import { ethos, profile, type Profile } from "./x";
 
 const ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export const newKey = () => randomBytes(24).toString("hex");
@@ -21,7 +21,7 @@ export async function load(key: string, handle: string): Promise<{ app: App; in:
   const entry = e ? (JSON.parse(e) as App) : null;
   if (entry && entry.kh === sha(key)) return { app: rescore(entry), in: true };
   const pend = p ? (JSON.parse(p) as App) : null;
-  return pend && pend.h.toLowerCase() === handle.toLowerCase() ? { app: pend, in: false } : null;
+  return pend && pend.h.toLowerCase() === handle.toLowerCase() ? { app: rescore(pend), in: false } : null;
 }
 
 export async function signedBy(handle: string, wallet: Address, sig: string, issued: string) {
@@ -33,33 +33,33 @@ export async function signedBy(handle: string, wallet: Address, sig: string, iss
 export function rescore(a: App) {
   // The main wallet counts right away, signed or not. The card is minted to it, so naming a stranger's wallet only helps the
   // stranger. A wallet can be on one application, and signing for it beats having typed it in (see `claim`).
-  const t = tally({ x: a.x, ethos: a.ethos, ink: a.ink, hold: a.hold, posted: !!a.post, boosts: a.boosts, past: a.past });
+  // Points come from today's settings, not the ones a scan was saved with.
+  a.hold = a.hold.map((h) => ({ ...h, max: HOLDINGS.find((x) => x.key === h.key)?.max ?? 0 }));
+  const t = tally({ x: a.x, ethos: a.ethos, ink: a.ink, hold: a.hold, posted: !!a.post, boosts: a.boosts });
   a.parts = t.parts; a.total = t.total;
   return a;
 }
 
-export type Input = { handle: string; wallet: string; signed: boolean; boosts: Partial<Record<BoostKey, string>>; past: string[]; ref: string } & Pick<App, "joke" | "story" | "notes" | "idea">;
+export type Input = { handle: string; wallet: string; signed: boolean; boosts: Partial<Record<BoostKey, string>>; ref: string };
 /** Looks everything up and returns the application, or the reason it can't. */
 export async function build(i: Input, prev: App | null, key: string): Promise<{ app: App } | { error: string; status: number }> {
   const me = i.handle.toLowerCase(), w = i.wallet.toLowerCase() as Address | "";
   const seen = new Set<string>();
   const boosts = BOOSTS.flatMap((b) => (i.boosts[b.key] ? [[b.key, i.boosts[b.key]!] as const] : []));
-  const at = prev?.at ?? Date.now(), known = new Map((prev?.past ?? []).filter((x) => x.s === "ok").map((x) => [x.id, x]));
-  const [p, eth, stats, hold, checked, past] = await Promise.all([
+  const at = prev?.at ?? Date.now();
+  const [p, eth, stats, hold, checked] = await Promise.all([
     profile(i.handle),
     ethos(i.handle).catch(() => undefined),
     w ? inkStats(w).catch(() => null) : null,
     w ? holdings(w).catch(() => null) : [],
     Promise.all(boosts.map(async ([k, a]): Promise<[BoostKey, Boost]> => {
-      const id = a.startsWith("0x") ? a.toLowerCase() : a;
-      if (k === "fomo" && !isSolana(a) && isName(a)) return [k, { w: a.replace(/^@/, ""), s: "saved" }];
+      const id = a.toLowerCase();
       if (seen.has(id)) return [k, { w: a, s: "used" }];
       seen.add(id);
       const [asBoost, asMain] = (await kvMany([["GET", K.boost(a)], ["GET", K.wallet(a)]])) as (string | null)[];
       if ((asBoost && asBoost !== me) || (asMain && asMain !== me)) return [k, { w: a, s: "used" }];
-      return [k, { w: a, ...(await trades(k, a)) }];
+      return [k, { w: a, ...(await trades(a)) }];
     })),
-    Promise.all(i.past.map((id): Past | Promise<Past> => known.get(id) ?? pastPost(id, i.handle, at))),
   ]);
   if (w && (!stats || !hold)) return { error: "Ink didn't answer in time. Try again in a minute.", status: 503 };
   const now = Date.now();
@@ -67,8 +67,8 @@ export async function build(i: Input, prev: App | null, key: string): Promise<{ 
     h: p?.handle ?? eth?.handle ?? prev?.h ?? i.handle, name: p?.name || eth?.name || prev?.name || "", avatar: p?.avatar || eth?.avatar || prev?.avatar || "", code: prev?.code ?? newCode(), at, upd: now, kh: sha(key),
     // Newest reading first, then what we already had. Ethos knows when an account was made even if X lookups don't.
     x: { created: p?.x.created ?? prev?.x.created ?? eth?.created ?? null, followers: p?.x.followers ?? prev?.x.followers ?? null, posts: p?.x.posts ?? prev?.x.posts ?? null },
-    ethos: eth === undefined ? prev?.ethos ?? null : eth?.score ?? null, w, signed: !!w && i.signed, ink: stats, hold: hold ?? [], boosts: Object.fromEntries(checked), past, idea: i.idea, joke: i.joke, story: i.story, notes: i.notes, ref: i.ref, post: prev?.post ?? "",
-    parts: { x: 0, ethos: 0, ink: 0, hold: 0, post: 0, boost: 0, past: 0 }, total: 0,
+    ethos: eth === undefined ? prev?.ethos ?? null : eth?.score ?? null, w, signed: !!w && i.signed, ink: stats, hold: hold ?? [], boosts: Object.fromEntries(checked), ref: i.ref, post: prev?.post ?? "",
+    parts: { x: 0, ethos: 0, ink: 0, hold: 0, post: 0, boost: 0 }, total: 0,
   }) };
 }
 
@@ -145,13 +145,13 @@ export async function withdraw(a: App) {
   await placeAll([a.ref]);
 }
 
-export type View = Pick<App, "h" | "name" | "avatar" | "x" | "ethos" | "signed" | "ink" | "hold" | "boosts" | "idea" | "post" | "parts" | "total"> & Required<Pick<App, "past" | "joke" | "story" | "notes">> & { /** "" unless someone else claims this X account too */ code: string; wallet: string; in: boolean; /** another application already uses this wallet */ taken: boolean; /** leaderboard points, once the application is in */ standing: Standing | null; rank: number | null; of: number | null; tag: string; ref: string; /** people with a locked spot who named this applicant */ invited: number };
+export type View = Pick<App, "h" | "name" | "avatar" | "x" | "ethos" | "signed" | "ink" | "hold" | "boosts" | "post" | "parts" | "total"> & { /** "" unless someone else claims this X account too */ code: string; wallet: string; in: boolean; /** another application already uses this wallet */ taken: boolean; /** leaderboard points, once the application is in */ standing: Standing | null; rank: number | null; of: number | null; tag: string; ref: string; /** people with a locked spot who named this applicant */ invited: number };
 /** What the applicant sees about their own application. Only ever sent to the browser that holds its key. */
 export async function view(a: App, isIn: boolean, who: string): Promise<View> {
   const st = isIn ? await place(a.h) : null;
   const [r, n, inv] = isIn ? ((await kvMany([["ZREVRANK", K.board, a.h.toLowerCase()], ["ZCARD", K.board], ["SCARD", K.ref(a.h)]])) as (number | null)[]) : [null, null, 0];
   const code = !isIn && (await contested(a, who)) ? a.code : "";
   const owner = !isIn && a.w ? await kv<string | null>("GET", K.wallet(a.w)) : null;
-  const { h, name, avatar, x, ethos: e, signed, ink: i, hold, boosts, idea, post, parts, total } = a;
-  return { h, name, avatar, code, x, ethos: e, signed, ink: i, hold, boosts, idea, post, parts, total, wallet: a.w, in: isIn, taken: !!owner && owner !== a.h.toLowerCase(), standing: st, rank: r == null ? null : Number(r) + 1, of: n == null ? null : Number(n), tag: X_TAG, past: a.past ?? [], joke: a.joke ?? "", story: a.story ?? "", notes: a.notes ?? "", ref: a.ref ?? "", invited: Number(inv ?? 0) };
+  const { h, name, avatar, x, ethos: e, signed, ink: i, hold, boosts, post, parts, total } = a;
+  return { h, name, avatar, code, x, ethos: e, signed, ink: i, hold, boosts, post, parts, total, wallet: a.w, in: isIn, taken: !!owner && owner !== a.h.toLowerCase(), standing: st, rank: r == null ? null : Number(r) + 1, of: n == null ? null : Number(n), tag: X_TAG, ref: a.ref ?? "", invited: Number(inv ?? 0) };
 }
