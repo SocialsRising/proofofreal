@@ -48,9 +48,20 @@ export function title(p: Parts) {
   return best.v >= 0.4 ? best.name : "New to Ink";
 }
 
+/** The first part of a crack, cut to length. Drawn as a plain line because dashes come out bumpy in the saved image. */
+function cut(d: string, part: number) {
+  const p = d.slice(1).split("L").map((q) => q.split(" ").map(Number)), len = p.slice(1).map((q, i) => Math.hypot(q[0] - p[i][0], q[1] - p[i][1]));
+  let left = len.reduce((a, b) => a + b, 0) * part, out = `M${p[0].join(" ")}`;
+  for (let i = 0; i < len.length && left > 0; i++) {
+    const t = Math.min(1, left / (len[i] || 1)); left -= len[i];
+    out += `L${(p[i][0] + (p[i + 1][0] - p[i][0]) * t).toFixed(1)} ${(p[i][1] + (p[i + 1][1] - p[i][1]) * t).toFixed(1)}`;
+  }
+  return out;
+}
+
 /** The card's artwork without its text, as an SVG. */
 export function cardSvg(handle: string, score: number) {
   const f = finish(score), lines = cracksFor(handle).map(({ at, d }) => ({ d, o: opened(score, at) })).filter((l) => l.o > 0);
-  const line = (d: string, o: number, w: number, c: string, op = 1) => `<path d="${d}" pathLength="1" stroke-dasharray="${o.toFixed(2)} 2" fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="${w.toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const line = (d: string, o: number, w: number, c: string, op = 1) => `<path d="${cut(d, o)}" fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="${w.toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 648 412" width="1296" height="824"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${f.a}"/><stop offset=".45" stop-color="${f.b}"/><stop offset="1" stop-color="${f.c}"/></linearGradient><clipPath id="c"><rect width="640" height="404" rx="34"/></clipPath></defs><rect width="640" height="404" rx="34" fill="url(#b)"/><g clip-path="url(#c)">${lines.map((l) => line(l.d, l.o, 18, "#f6b026", 0.2) + line(l.d, l.o, 2 + l.o * 3.5, "#ffd98a")).join("")}</g><rect width="640" height="404" rx="34" fill="none" stroke="${f.edge}" stroke-width="4"/><rect x="44" y="96" width="70" height="52" rx="11" fill="#f6b026"/><path d="M44 122H114M79 96V148" stroke="#0c0320" stroke-opacity=".6" stroke-width="4"/></svg>`;
 }
