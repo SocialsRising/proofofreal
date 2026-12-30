@@ -119,7 +119,7 @@ export function Apply() {
       <input id={`${at}-${b.key}`} value={boost[b.key] ?? ""} onChange={(e) => setBoost({ ...boost, [b.key]: e.target.value })} placeholder={b.hint} autoComplete="off" autoCapitalize="none" spellCheck={false} />
       {same && <span className={`fine ${got.s === "ok" ? "good" : ""}`}>{boostText(b.key, got)}</span>}
     </div>); });
-  const refField = (id: string) => <div><label htmlFor={id}>Who referred you?</label><input id={id} value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Their X name" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={60} /></div>;
+  const refField = (id: string) => <div><label htmlFor={id}>Who referred you? <i>Optional</i></label><input id={id} value={ref} onChange={(e) => setRef(e.target.value)} placeholder="@their X name" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={60} /></div>;
 
   return (<>
     <section className={`pass ${app ? "scanned" : ""}`} id="apply">
@@ -141,6 +141,7 @@ export function Apply() {
                 {(!address || wallet.trim().toLowerCase() !== address.toLowerCase()) && <button type="button" className="btn line tall" onClick={() => (address ? setWallet(address) : openWallet())}>{address ? "Use connected" : "Connect"}</button>}
               </div>
             </div>
+            {refField("s-ref")}
             <div>
               <p><b>Bonus for holding $100 or more</b></p>
               <ul className="bags">{BLUE.map((h) => <li key={h.key}><b>{h.name}</b><span>+{h.max}</span></li>)}</ul>
@@ -148,7 +149,7 @@ export function Apply() {
             </div>
             <details className="step extra">
               <summary><h2>Extra bonuses</h2><span className="num"><i>Optional, up to {MAX_BOOST}</i></span></summary>
-              <div className="pair">{tradeFields("s")}{refField("s-ref")}</div>
+              <div className="pair three">{tradeFields("s")}</div>
             </details>
             <button className="btn main big" disabled={!!busy}>{busy === "scan" ? "Pulling your file…" : "Get my score"}</button>
             {oops("scan")}

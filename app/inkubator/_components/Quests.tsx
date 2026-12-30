@@ -61,7 +61,7 @@ export function Quests({ app, saved, onApp }: Props) {
   const load = useCallback((fresh = false) => { api<Board>(`board${fresh ? `?t=${Date.now()}` : ""}`).then((r) => { setB(r); setErr(""); }, (e) => setErr((e as Error).message)); }, []);
   const total = app?.standing?.total;
   useEffect(() => { setClosed(applyClosed()); load(total != null); }, [load, total]);
-  const link = app ? `${SITE}${PATH}?ref=${app.h}` : "", st = app?.standing, me = app?.in ? app.h.toLowerCase() : "";
+  const name = app ? `@${app.h}` : "", st = app?.standing, me = app?.in ? app.h.toLowerCase() : "";
   const top = b?.top.slice(0, all ? 50 : 10) ?? [], daily = b?.quests.filter((q) => !isFixed(q.id)) ?? [];
   const props = { app, saved, onApp, onDone: () => load(true) };
   return (
@@ -79,8 +79,9 @@ export function Quests({ app, saved, onApp }: Props) {
               <Points n={`${FRIEND_POINTS}`} end="per friend" />
               <div className="qc-in">
               <h3>Bring strong friends</h3>
-              <p className="soft">A friend counts when they apply with your link and their Ink Credit Score is {FRIEND_SCORE} or more. Up to {FRIEND_MAX * FRIEND_POINTS} points.</p>
-              {app && <div className="step-row"><button type="button" className="btn line small" onClick={() => { navigator.clipboard.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }, () => window.prompt("Copy your link", link)); }}>{copied ? "Copied" : "Copy my link"}</button>{st && <span className="fine">{app.invited} applied, {st.friendCount} {st.friendCount === 1 ? "counts" : "count"}</span>}</div>}
+              <p>Ask them to type your X name{app && <>, <b className="name">@{app.h}</b>,</>} under &quot;Who referred you?&quot; when they apply.</p>
+              <p className="soft">A friend counts when their Ink Credit Score is {FRIEND_SCORE} or more. Up to {FRIEND_MAX * FRIEND_POINTS} points.</p>
+              {app && <div className="step-row"><button type="button" className="btn line small" onClick={() => { navigator.clipboard.writeText(name).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }, () => window.prompt("Copy your X name", name)); }}>{copied ? "Copied" : "Copy my X name"}</button>{st && <span className="fine">{app.invited} applied, {st.friendCount} {st.friendCount === 1 ? "counts" : "count"}</span>}</div>}
               </div>
             </li>}
           </ul>
