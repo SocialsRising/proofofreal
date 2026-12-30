@@ -12,7 +12,7 @@ const RHYTHM = [["Every day", "Quests and leaderboards"], ["Every week", "New ex
 export function Vision({ page, by }: { /** true on its own page */ page?: boolean; /** who shared it */ by?: string }) {
   const share = () => {
     beacon("vision_share");
-    const t = `Ink is about to get a lot more fun.\n\n@${X_TAG} is building Inkubator, the home for new onchain games, trading experiments and AI apps on Ink.${applyClosed() ? "" : "\n\nApply for the free mint before Saturday 4 PM PST"}\n\n${SITE}${PATH}/vision`;
+    const t = `Ink is about to get a lot more fun.\n\n@${X_TAG} is building Inkubator, the home for new onchain games, trading experiments and AI apps on Ink.${applyClosed() ? "" : "\n\nApply for the free mint before Sunday 4 PM PST"}\n\n${SITE}${PATH}/vision`;
     window.open(`https://x.com/intent/post?text=${encodeURIComponent(t)}`, "_blank", "noopener,noreferrer");
   };
   const H = page ? "h1" : "h2";

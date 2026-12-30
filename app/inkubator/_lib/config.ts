@@ -13,9 +13,9 @@ export const LINKS = {
 
 /** Coin launches: the form, the coin list and the routes behind them. Set to "on" to open them. */
 export const LAUNCH_OPEN = process.env.NEXT_PUBLIC_INKUBATOR_LAUNCH === "on";
-/** Applications stop here: Saturday, January 2, 2027 at 4 PM Pacific. */
-export const APPLY_CLOSES = Date.UTC(2027, 0, 3, 0);
-export const CLOSES_TEXT = "Saturday, January 2 at 4 PM PST";
+/** Applications stop here: Sunday, January 3, 2027 at 4 PM Pacific. */
+export const APPLY_CLOSES = Date.UTC(2027, 0, 4, 0);
+export const CLOSES_TEXT = "Sunday, January 3 at 4 PM PST";
 export const applyClosed = (now = Date.now()) => now >= APPLY_CLOSES;
 
 const day = (d: number) => Date.UTC(2027, 0, d, 8); // midnight Pacific, counted from January 1
@@ -23,7 +23,7 @@ const day = (d: number) => Date.UTC(2027, 0, d, 8); // midnight Pacific, counted
 export const SUPPLY = 888;
 export const MINT_TEXT = "the week of January 4";
 export const WEEK: { key: string; day: string; when: string; from: number; to: number; title: string; text: string }[] = [
-  { key: "apply", day: "Jan 2", when: "Until Saturday, Jan 2 at 4 PM PST", from: day(-1), to: APPLY_CLOSES, title: "Apply and climb", text: "Get your score, send your application and do quests to rank higher." },
+  { key: "apply", day: "Jan 3", when: "Until Sunday, Jan 3 at 4 PM PST", from: day(-1), to: APPLY_CLOSES, title: "Apply and climb", text: "Get your score, send your application and do quests to rank higher." },
   { key: "mint", day: "Jan 4", when: "The week of January 4", from: day(4), to: day(9), title: "Free mint on OpenSea", text: `Picked wallets mint their Crack Card for free. There are ${SUPPLY} in total.` },
   { key: "play", day: "Then", when: "After the mint", from: day(9), to: day(40), title: "Reveal, games and launches", text: "Card art first, then new experiments. Dates go out on X and Discord." },
 ];
