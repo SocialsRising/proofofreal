@@ -25,7 +25,7 @@ export default function InkubatorLayout({ children }: { children: React.ReactNod
         <WalletProvider>
           <header className="top">
             <a className="brand" href={PATH}><img src="/inkubator/icon.svg" alt="" width={26} height={32} /><span>{BRAND}</span></a>
-            <nav aria-label="Page"><a href={`${PATH}#apply`}>Apply</a><a href={`${PATH}#quests`}>Quests</a><a href={`${PATH}#vision`}>Vision</a>{LAUNCH_OPEN && <a href={`${PATH}#launch`}>Launch</a>}</nav>
+            <nav aria-label="Page"><a href={`${PATH}#apply`}>Apply</a><a href={`${PATH}#quests`}>Leaderboard</a><a href={`${PATH}#vision`}>Vision</a>{LAUNCH_OPEN && <a href={`${PATH}#launch`}>Launch</a>}</nav>
             <WalletButton />
           </header>
           {children}

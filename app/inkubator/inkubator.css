@@ -495,6 +495,7 @@ body:has(.inkb) { background: #000; }
   .inkb .sheet { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 28px 28px 0 0; max-height: 92dvh; }
   .inkb .sheet-in { padding: 24px 18px calc(24px + env(safe-area-inset-bottom)); }
 }
+@media (max-width: 390px) { .inkb .top { gap: 10px; } .inkb .top nav { gap: 11px; font-size: .88rem; } .inkb .top .btn { padding: 0 14px; } }
 @media (max-width: 350px) { .inkb .top nav { display: none; } .inkb .brand { margin-right: auto; } }
 @media (prefers-reduced-motion: reduce) {
   html:has(.inkb) { scroll-behavior: auto; }
