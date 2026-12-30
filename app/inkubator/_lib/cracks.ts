@@ -1,11 +1,56 @@
-/* The gold cracks that spread over the Crack Card, drawn on a 640 by 404 card. Shared by the page and the share image. */
-/** Each crack starts at a score and is fully open 22 points later. */
-export const CRACKS: [number, string][] = [
-  [6, "M452 0L438 46L462 78L440 118L452 150"],
-  [20, "M452 150L420 176L428 208L390 232L396 268"],
-  [32, "M452 150L496 162L512 196L556 204L580 238L640 246"],
-  [46, "M396 268L364 288L372 326L340 352L346 404"],
-  [58, "M462 78L508 66L530 88L574 72L600 40L640 34"],
-  [70, "M420 176L372 162L344 180L300 158L262 170"],
-  [80, "M512 196L500 240L524 276L508 320L530 356L522 404M438 46L392 34L366 0"],
+/* What makes each Crack Card its own: gold cracks grown from the X handle (same handle, same cracks), a finish that
+   follows the score, and a title from whatever scored best. Pure functions on a 640 by 404 card, shared by the page and
+   the share image. */
+import { MAX, MAX_BOOST, MAX_PAST, STAGES, stage, type Parts } from "./score";
+
+export const CARD = { w: 640, h: 404, /** the portrait, which the cracks spread out from */ pic: { x: 424, y: 48, size: 168 } };
+const CX = CARD.pic.x + CARD.pic.size / 2, CY = CARD.pic.y + CARD.pic.size / 2;
+
+function random(seed: string) {
+  let a = 2166136261;
+  for (const c of seed) a = Math.imul(a ^ c.charCodeAt(0), 16777619);
+  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+export type Crack = { /** the score it starts at; fully open 22 points later */ at: number; d: string };
+/** Cracks for one handle. They run to the card's edge but stay clear of the text. */
+export function cracksFor(handle: string): Crack[] {
+  const r = random(`crack ${handle.toLowerCase()}`), rays = 9, turn = r() * Math.PI * 2;
+  const paths = Array.from({ length: rays }, (_, i) => {
+    const dir = turn + ((i + (r() - 0.5) * 0.7) / rays) * Math.PI * 2;
+    let x = CX + Math.cos(dir) * 66, y = CY + Math.sin(dir) * 66, side = r() < 0.5 ? 1 : -1, d = `M${Math.round(x)} ${Math.round(y)}`;
+    for (let n = 0; n < 16; n++) {
+      const a = dir + side * (0.35 + r() * 0.5), step = 24 + r() * 26;
+      x += Math.cos(a) * step; y += Math.sin(a) * step; side = -side;
+      if (x < 266 || (x < 300 && y > 130) || (x > 385 && y > 288)) break;
+      d += `L${Math.round(x)} ${Math.round(y)}`;
+      if (x > CARD.w || y < 0 || y > CARD.h) break;
+    }
+    return { d, o: r() };
+  });
+  return paths.sort((a, b) => a.o - b.o).map(({ d }, i) => ({ at: 4 + i * 9, d }));
+}
+export const opened = (score: number, at: number) => Math.max(0, Math.min(1, (score - at) / 22));
+
+/** Card colours, from a dull graphite to bright violet with a gold edge. One for each stage. */
+const FINISH = [
+  { a: "#40345c", b: "#1d1530", c: "#0b0713", edge: "#66558c" },
+  { a: "#43218f", b: "#1d0e42", c: "#0b031c", edge: "#6b45c4" },
+  { a: "#5a26c4", b: "#24104f", c: "#0c0320", edge: "#8a55ff" },
+  { a: "#8a45f5", b: "#3c169a", c: "#14062f", edge: "#b48aff" },
+  { a: "#c08aff", b: "#6120d8", c: "#1c074a", edge: "#ffd98a" },
 ];
+export const finish = (score: number) => FINISH[STAGES.indexOf(stage(score))];
+
+const TITLES: [keyof Parts, number, string][] = [["ink", MAX.ink, "Ink regular"], ["hold", MAX.hold, "Ink holder"], ["boost", MAX_BOOST, "Certified degen"], ["past", MAX_PAST, "Ink poster"], ["ethos", MAX.ethos, "Trusted by many"], ["x", MAX.x, "Timeline veteran"]];
+/** A title from the applicant's best category. It never says which coins or how much. */
+export function title(p: Parts) {
+  const best = TITLES.map(([k, max, name]) => ({ name, v: (p[k] ?? 0) / max })).sort((a, b) => b.v - a.v)[0];
+  return best.v >= 0.4 ? best.name : "New to Ink";
+}
+
+/** The card's artwork without its text, as an SVG. */
+export function cardSvg(handle: string, score: number) {
+  const f = finish(score), lines = cracksFor(handle).map(({ at, d }) => ({ d, o: opened(score, at) })).filter((l) => l.o > 0);
+  const line = (d: string, o: number, w: number, c: string, op = 1) => `<path d="${d}" pathLength="1" stroke-dasharray="${o.toFixed(2)} 2" fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="${w.toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 648 412" width="1296" height="824"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${f.a}"/><stop offset=".45" stop-color="${f.b}"/><stop offset="1" stop-color="${f.c}"/></linearGradient><clipPath id="c"><rect width="640" height="404" rx="34"/></clipPath></defs><rect width="640" height="404" rx="34" fill="url(#b)"/><g clip-path="url(#c)">${lines.map((l) => line(l.d, l.o, 18, "#f6b026", 0.2) + line(l.d, l.o, 2 + l.o * 3.5, "#ffd98a")).join("")}</g><rect width="640" height="404" rx="34" fill="none" stroke="${f.edge}" stroke-width="4"/><rect x="44" y="96" width="70" height="52" rx="11" fill="#f6b026"/><path d="M44 122H114M79 96V148" stroke="#0c0320" stroke-opacity=".6" stroke-width="4"/></svg>`;
+}

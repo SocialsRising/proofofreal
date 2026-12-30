@@ -15,15 +15,15 @@ export const LINKS = {
 
 /** Coin launches: the form, the coin list and the routes behind them. Set to "on" to open them. */
 export const LAUNCH_OPEN = process.env.NEXT_PUBLIC_INKUBATOR_LAUNCH === "on";
-/** Applications stop here: the end of Wednesday, December 30, 2026, Pacific time. */
-export const APPLY_CLOSES = Date.UTC(2026, 11, 31, 8);
-export const CLOSES_TEXT = "Wednesday, December 30 at 11:59 PM Pacific";
+/** Applications stop here: Saturday, January 2, 2027 at 4 PM Pacific. */
+export const APPLY_CLOSES = Date.UTC(2027, 0, 3, 0);
+export const CLOSES_TEXT = "Saturday, January 2 at 4 PM PST";
 export const applyClosed = (now = Date.now()) => now >= APPLY_CLOSES;
 
 const day = (d: number) => Date.UTC(2027, 0, d, 8); // midnight Pacific, counted from January 1
 export const WEEK: { key: string; when: string; from: number; to: number; title: string; text: string }[] = [
-  { key: "crack", when: "Wednesday, Dec 30", from: day(-1), to: day(0), title: "$CRACK goes live", text: "It trades on Hookit. Crack Card applications close that night." },
-  { key: "mint", when: "Thu to Sat, Dec 31 to Jan 2", from: day(0), to: day(3), title: "Free mint on OpenSea", text: "Picked wallets mint their Crack Card on Ink." },
+  { key: "crack", when: "Wednesday, Dec 30", from: day(-1), to: day(0), title: "$CRACK goes live", text: "It trades on Hookit, on Ink." },
+  { key: "mint", when: "Thu to Sat, Dec 31 to Jan 2", from: day(0), to: day(3), title: "Free mint on OpenSea", text: "Picked wallets mint their Crack Card. Applications close Saturday at 4 PM PST." },
   { key: "art", when: "Sunday, Jan 3", from: day(3), to: day(4), title: "Artwork reveal", text: "Every card shows its final art." },
   { key: "games", when: "Monday, Jan 4", from: day(4), to: day(5), title: "Token launches and first games", text: "Launch your own coin, and play our first degen gaming experiences." },
 ];

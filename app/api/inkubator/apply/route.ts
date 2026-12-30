@@ -1,5 +1,5 @@
 // Crack Card application: scans the X handle, wallets and older Ink posts, scores them and saves the application until the
-// person posts (3 days). Nothing here is public: only the browser holding the key gets the result back.
+// person posts (5 days). Nothing here is public: only the browser holding the key gets the result back.
 import { cleanText } from "../../../inkubator/_lib/launch";
 import { applyClosed } from "../../../inkubator/_lib/config";
 import { BOOSTS, PAST_MAX, type BoostKey } from "../../../inkubator/_lib/score";

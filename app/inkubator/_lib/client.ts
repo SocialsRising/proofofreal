@@ -5,7 +5,7 @@ import { cleanHandle } from "./launch";
 const BEACON = "https://www.socialsengine.io/api/t";
 const sent = new Set<string>();
 /** Tells the daily funnel report a step happened, at most once per page load. Sends no personal data. */
-export function beacon(step: "view" | "post_click" | "discord_click" | "crack_click" | "mint_click" | "article_click" | "launch_review" | "launch_sign") {
+export function beacon(step: "view" | "post_click" | "discord_click" | "crack_click" | "mint_click" | "article_click" | "card_view" | "launch_review" | "launch_sign") {
   if (sent.has(step) || typeof navigator === "undefined" || location.hostname !== "proofofreal.app") return;
   sent.add(step);
   try { navigator.sendBeacon(BEACON, JSON.stringify({ app: "inkubator", step })); } catch {}

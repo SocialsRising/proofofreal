@@ -5,12 +5,14 @@ import { useAccount } from "wagmi";
 import { signMessage } from "wagmi/actions";
 import type { View } from "../_lib/apply";
 import { api, beacon, compact, invitedBy, plainError, usd } from "../_lib/client";
-import { CLOSES_TEXT, LINKS, PATH, SITE, X_TAG, applyClosed, short } from "../_lib/config";
+import { LINKS, PATH, SITE, X_TAG, applyClosed, short } from "../_lib/config";
 import { walletMessage } from "../_lib/message";
 import { BOOSTS, MAX, MAX_BOOST, MAX_EXTRA_CREDIT, MAX_PAST, PAST_EACH, PAST_MAX, boostScore, type Boost, type BoostKey, type PastState } from "../_lib/score";
 import { inkWagmi } from "../_lib/wagmi";
 import { Card } from "./Card";
+import { Countdown } from "./Countdown";
 import { crackLink } from "./Links";
+import { title } from "../_lib/cracks";
 import { useOpenWallet } from "./Wallet";
 
 const SAVED = "inkb-pass";
@@ -41,6 +43,36 @@ function Part({ name, got, max, children }: { name: string; got: number; max: nu
       <div className="part-note">{children}</div>
     </li>
   );
+}
+
+/** Makes the public card behind someone's personal link. keepalive lets it finish while X opens. */
+const publish = (saved: Saved | null, code: string) => { if (saved && !code) void fetch("/api/inkubator/card", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ ...saved, share: true }) }).catch(() => {}); };
+
+function SaveCard({ who, score, saved, share, code }: { who: string; score: number; saved: Saved | null; share: string; code: string }) {
+  const [file, setFile] = useState<File | null>(null), [busy, setBusy] = useState(false), [note, setNote] = useState("");
+  // Phones can hand the picture straight to X, Photos or a chat. Fetching it early keeps the tap inside the browser's time limit.
+  const phone = typeof navigator !== "undefined" && !!navigator.canShare && matchMedia("(pointer: coarse)").matches;
+  async function get() {
+    const r = await fetch("/api/inkubator/card", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(saved) });
+    if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? "We couldn't draw your card. Try again.");
+    const f = new File([await r.blob()], `crack-card-${who}-${score}.png`, { type: "image/png" });
+    setFile(f); return f;
+  }
+  useEffect(() => { if (phone && saved) get().catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  async function save() {
+    setBusy(true); setNote("");
+    try {
+      const f = file ?? await get();
+      if (phone && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); }
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); setNote("Saved. Add it to your post."); }
+    } catch (e) { const n = (e as Error).name; if (n === "NotAllowedError") setNote("Your card is ready. Tap again to share it."); else if (n !== "AbortError") setNote((e as Error).message); }
+    setBusy(false);
+  }
+  return <div className="cc-act">
+    <button type="button" className="btn line small" onClick={() => void save()} disabled={busy}>{busy ? "Drawing…" : phone ? "Share my card" : "Save my card"}</button>
+    {!code && <button type="button" className="btn text small" onClick={() => { publish(saved, code); navigator.clipboard.writeText(share).then(() => setNote("Link copied. It shows your card."), () => window.prompt("Copy your link", share)); }}>Copy my card link</button>}
+    {note && <p className="fine" role="status">{note}</p>}
+  </div>;
 }
 
 export function CrackCard() {
@@ -78,9 +110,11 @@ export function CrackCard() {
   });
   const reset = () => { write(null); setSaved(null); setApp(null); setHandle(""); setUrl(""); setBoost({}); setAsks(NONE); setPast(""); setRef(invitedBy()); setErr(null); };
   const invite = app ? `${SITE}${PATH}?ref=${app.h}` : "";
+  // The personal link shows this person's own card on X. If someone else claims the account too, use the plain page.
+  const mine = app && !app.code ? `${SITE}${PATH}/card/${app.h}/${app.total}` : `${SITE}${PATH}`;
   const oops = (at: string) => err?.at === at && <p className="err" role="alert">{err.m}</p>;
 
-  const text = app ? `My Ink Credit Score is ${app.total}\n\nI'm applying for the free Crack Card mint by @${X_TAG} on Ink.\n\nApply before Thursday below\n${SITE}${PATH}${app.code ? `\n\n${app.code}` : ""}` : "";
+  const text = app ? `My Ink Credit Score is ${app.total}\n\nI'm applying for the free Crack Card mint by @${X_TAG} on Ink.\n\nApply before Saturday 4 PM PST below\n${mine}${app.code ? `\n\n${app.code}` : ""}` : "";
   const held = app?.hold.filter((h) => h.has || h.nfts) ?? [];
   const changed = app ? BOOSTS.filter((b) => (boost[b.key] ?? "").trim() !== (app.boosts[b.key]?.w ?? "")).length > 0 || ASKS.some((q) => asks[q.key].trim() !== app[q.key]) || past.trim() !== app.past.map((p) => `https://x.com/${app.h}/status/${p.id}`).join("\n") || ref.trim().replace(/^@/, "") !== app.ref : false;
 
@@ -94,12 +128,13 @@ export function CrackCard() {
 
   return (
     <section className={`pass ${app ? "scanned" : ""}`} id="apply">
-      <div className="pass-card"><Card score={app ? app.total : null} busy={busy === "scan" || busy === "load"} who={app?.h} /></div>
+      <div className="pass-card"><Card score={app ? app.total : null} busy={busy === "scan" || busy === "load"} who={app?.h} pic={app?.avatar} title={app ? title(app.parts) : undefined} />{app && <SaveCard key={`${app.h}${app.total}`} who={app.h} score={app.total} saved={saved} share={mine} code={app.code} />}</div>
       <div className="pass-main">
         {!app ? <>
           <h1>What&apos;s your Ink Credit Score?</h1>
           <p className="lead">Scan yourself, then apply for the Crack Card. It&apos;s the free mint from the Inkubator, the experimental onchain hub of Ink.</p>
-          {closed ? <p className="notice"><b>Applications are closed.</b> Picked wallets mint on OpenSea from Thursday to Saturday. Join the <a href={LINKS.discord} target="_blank" rel="noopener noreferrer" onClick={() => beacon("discord_click")}>Discord</a> for news.</p> :
+          {closed ? <p className="notice"><b>Applications are closed.</b> Picked wallets mint on OpenSea. Join the <a href={LINKS.discord} target="_blank" rel="noopener noreferrer" onClick={() => beacon("discord_click")}>Discord</a> for news.</p> :
+          <><Countdown onEnd={() => setClosed(true)} />
           <form className="scan" onSubmit={(e) => { e.preventDefault(); void run("scan", () => save({ x: handle, wallet: "" })); }}>
             <div><label htmlFor="x-handle">Your X handle</label><input id="x-handle" className="tall" value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="@inkonchain" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={60} /></div>
             <fieldset>
@@ -108,11 +143,10 @@ export function CrackCard() {
             </fieldset>
             <button className="btn main big" disabled={!!busy}>{busy === "scan" ? "Scanning…" : "Scan my score"}</button>
             {oops("scan")}
-            <p className="fine">No login needed. Applications close {CLOSES_TEXT}. Applying doesn&apos;t guarantee a mint spot.</p>
-          </form>}
+            <p className="fine">No login needed. Applying doesn&apos;t guarantee a mint spot.</p>
+          </form></>}
         </> : <>
           <div className="who">
-            {app.avatar ? <img src={app.avatar} alt="" width={56} height={56} referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} /> : <span className="who-blank" aria-hidden />}
             <div>
               <h1 className="who-name">{app.in ? "Your application is in" : `Your Ink Credit Score is ${app.total}`}</h1>
               <p className="soft">{app.in ? <>@{app.h} is number {app.rank ?? "?"} of {app.of ?? "?"} by score.{!closed && " You can still raise it."}</> : closed ? "Applications are closed." : app.signed ? "Now post to send your application." : "Add your wallet, then post to send your application."}</p>
@@ -124,8 +158,8 @@ export function CrackCard() {
               <h2>What&apos;s next</h2>
               <ol>
                 <li><div><b>Join the Discord</b><span className="soft">Mint news and updates go there first.</span></div><a className="btn main small" href={LINKS.discord} target="_blank" rel="noopener noreferrer" onClick={() => beacon("discord_click")}>Join Discord</a></li>
-                <li><div><b>{crackLink ? "$CRACK is live" : "$CRACK goes live Wednesday"}</b><span className="soft">You don&apos;t need any to apply or mint.</span></div>{crackLink ? <a className="btn line small" href={crackLink} target="_blank" rel="noopener noreferrer" onClick={() => beacon("crack_click")}>See $CRACK</a> : <a className="btn line small" href={LINKS.x} target="_blank" rel="noopener noreferrer">Follow on X</a>}</li>
-                <li><div><b>Mint on OpenSea</b><span className="soft">Free for picked wallets, Thursday to Saturday.</span></div>{LINKS.opensea && <a className="btn line small" href={LINKS.opensea} target="_blank" rel="noopener noreferrer" onClick={() => beacon("mint_click")}>Open the mint</a>}</li>
+                <li><div><b>{crackLink ? "$CRACK is live" : "$CRACK is coming to Hookit"}</b><span className="soft">You don&apos;t need any to apply or mint.</span></div>{crackLink ? <a className="btn line small" href={crackLink} target="_blank" rel="noopener noreferrer" onClick={() => beacon("crack_click")}>See $CRACK</a> : <a className="btn line small" href={LINKS.x} target="_blank" rel="noopener noreferrer">Follow on X</a>}</li>
+                <li><div><b>Mint on OpenSea</b><span className="soft">Free for picked wallets.</span></div>{LINKS.opensea && <a className="btn line small" href={LINKS.opensea} target="_blank" rel="noopener noreferrer" onClick={() => beacon("mint_click")}>Open the mint</a>}</li>
                 {!closed && <li><div><b>Invite friends</b><span className="soft">{app.invited ? `${app.invited} ${app.invited === 1 ? "person" : "people"} applied and named you.` : "Your link names you as their referrer."}</span></div><button type="button" className="btn line small" onClick={() => { navigator.clipboard.writeText(invite).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }, () => window.prompt("Copy your link", invite)); }}>{copied ? "Copied" : "Copy my link"}</button></li>}
               </ol>
             </div>
@@ -179,7 +213,8 @@ export function CrackCard() {
               <h2>Post to send your application</h2>
               {!closed && <><p className="soft">{app.code ? <>Someone else scanned @{app.h} too, so your post includes <span className="code">{app.code}</span> to prove it&apos;s you. Leave it in.</> : `Keep @${app.tag} in the post. It adds ${MAX.post} points.`}</p>
               <blockquote className="preview">{text}</blockquote>
-              <a className="btn main" href={`https://x.com/intent/post?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={() => beacon("post_click")}>Post on X</a></>}
+              {!app.code && <p className="soft">Your link shows your card on X. For a bigger picture, save your card and add it to the post.</p>}
+              <a className="btn main" href={`https://x.com/intent/post?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={() => { beacon("post_click"); publish(saved, app.code); }}>Post on X</a></>}
               <form onSubmit={(e) => { e.preventDefault(); void run("post", async () => {
                 try { show((await api<{ app: View }>("confirm", { ...saved, url })).app); setTimeout(() => document.getElementById("apply")?.scrollIntoView(), 50); }
                 catch (x) { const now = await api<{ app: View | null }>("status", saved).catch(() => null); if (now?.app) setApp(now.app); throw x; } // the code may be needed now

@@ -1,13 +1,14 @@
 import "server-only";
 /* Crack Card applications and Inkubator launches, kept in the shared Upstash store. Every key starts with "inkb:".
 
-   inkb:p:<key hash>     an application waiting for its post, kept 3 days
+   inkb:p:<key hash>     an application waiting for its post, kept 5 days
    inkb:app              hash handle → application (private: only the owner export reads it)
    inkb:lb               sorted set handle → score, earlier applications win ties
    inkb:w:<wallet>       the handle that signed with this wallet (one wallet, one application)
    inkb:bw:<wallet>      the handle that claimed this boost wallet
    inkb:ref:<handle>     set of applicants with a locked spot who named this handle as their referrer
-   inkb:hs:<handle>      hash of recent scans of this handle, kept 3 days: spots two people claiming one account
+   inkb:hs:<handle>      hash of recent scans of this handle, kept 5 days: spots two people claiming one account
+   inkb:card:<handle>    the public card someone chose to share: handle, picture, score and title. Kept 30 days
    inkb:pid:<post id>    the handle that used this post
    inkb:logo:<id>        a coin logo, kept 2 days until its launch is recorded, then for good
    inkb:coins            sorted set token → launch time
@@ -47,12 +48,14 @@ export const K = {
   boost: (w: string) => `inkb:bw:${/^0x/i.test(w) ? w.toLowerCase() : w}`,
   ref: (h: string) => `inkb:ref:${h.toLowerCase()}`,
   scans: (h: string) => `inkb:hs:${h.toLowerCase()}`,
+  card: (h: string) => `inkb:card:${h.toLowerCase()}`,
   post: (id: string) => `inkb:pid:${id}`,
   logo: (id: string) => `inkb:logo:${id}`,
   coins: "inkb:coins",
   coin: "inkb:coin",
 };
-export const PENDING_TTL = 3 * 86_400;
+export const PENDING_TTL = 5 * 86_400;
+export const SHARED_TTL = 30 * 86_400;
 export const LOGO_TTL = 2 * 86_400;
 
 /** Everything we keep about one applicant. */
@@ -70,6 +73,8 @@ export type App = {
   ref?: string;
   parts: Parts; total: number;
 };
+/** What a shared card shows, and nothing else. */
+export type Shared = { h: string; avatar: string; score: number; title: string; /** year they joined X */ since: number | null };
 export type Coin = { token: string; name: string; symbol: string; logo: string; creator: string; at: number; split: Split; other: number; /** X username the creator said referred them */ ref?: string };
 
 /** Earlier applications rank above later ones with the same score. */

@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   try {
     if (await limited(req, "confirm", 30)) return bad("Too many tries. Wait ten minutes and try again.", 429);
     const got = await load(key, handle);
-    if (!got) return bad("Your scan expired after 3 days. Scan again, then post.", 410);
+    if (!got) return bad("Your scan expired. Scan again, then post.", 410);
     if (got.in) return ok({ app: await view(got.app, true, caller(req)) });
     const a = got.app;
     if (!a.w) return bad("Add your Ink wallet first, so we know where your card goes.");

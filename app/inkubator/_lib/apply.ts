@@ -116,7 +116,7 @@ export async function commit(a: App): Promise<{ first: boolean } | { error: stri
 }
 export async function withdraw(a: App) {
   const h = a.h.toLowerCase();
-  await kvMany([["HDEL", K.apps, h], ["ZREM", K.board, h], ["HDEL", K.scans(h), a.kh], ...(a.ref ? [["SREM", K.ref(a.ref), h]] : [])]);
+  await kvMany([["HDEL", K.apps, h], ["ZREM", K.board, h], ["HDEL", K.scans(h), a.kh], ["DEL", K.card(h)], ...(a.ref ? [["SREM", K.ref(a.ref), h]] : [])]);
   if (a.signed) await release(K.wallet(a.w), h);
   for (const b of BOOSTS) { const x = a.boosts[b.key]; if (x?.s === "ok") await release(K.boost(x.w), h); }
 }
