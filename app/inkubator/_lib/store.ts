@@ -7,7 +7,7 @@ import "server-only";
    inkb:quests           hash quest id → quest added by the team
    inkb:qc:<handle>      hash quest id → what this applicant handed in and earned
    inkb:qr               hash handle|quest id → post waiting for the team's review
-   inkb:w:<wallet>       the handle that signed with this wallet (one wallet, one application)
+   inkb:w:<wallet>       the handle that applied with this main wallet (one wallet, one application)
    inkb:bw:<wallet>      the handle that claimed this boost wallet
    inkb:ref:<handle>     set of applicants with a locked spot who named this handle as their referrer
    inkb:hs:<handle>      hash of recent scans of this handle, kept 5 days: spots two people claiming one account

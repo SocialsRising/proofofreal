@@ -22,7 +22,8 @@ export async function POST(req: Request) {
   const handle = cleanHandle(str(b.x));
   if (!handle) return bad("Enter your X handle, like @inkonchain.");
   const wallet = str(b.wallet);
-  if (wallet && !isEvm(wallet)) return bad("That wallet address doesn't look right. It starts with 0x and has 42 characters.");
+  if (!wallet) return bad("Add your main wallet. It starts with 0x.");
+  if (!isEvm(wallet)) return bad("That wallet address doesn't look right. It starts with 0x and has 42 characters.");
   const given = (b.boosts && typeof b.boosts === "object" ? b.boosts : {}) as Record<string, unknown>;
   const boosts: Partial<Record<BoostKey, string>> = {};
   for (const x of BOOSTS) {
@@ -47,8 +48,8 @@ export async function POST(req: Request) {
     const odd = BOOSTS.find((x) => boosts[x.key] && !fits(x.key, boosts[x.key]!) && boosts[x.key] !== prev?.app.boosts[x.key]?.w);
     if (odd) return bad(`That ${odd.name} wallet doesn't look right. ${odd.key === "fomo" ? "Use a wallet address, 0x or Solana." : "It starts with 0x and has 42 characters."}`);
     // A wallet stays signed for while it doesn't change. A new one needs its own signature.
-    let signed = !!wallet && !!prev?.app.signed && prev.app.w === wallet.toLowerCase();
-    if (wallet && str(b.sig)) {
+    let signed = !!prev?.app.signed && prev.app.w === wallet.toLowerCase();
+    if (str(b.sig)) {
       if (!(await signedBy(handle, wallet as `0x${string}`, str(b.sig), str(b.issued)))) return bad("That signature didn't match the wallet. Sign again.");
       signed = true;
     }

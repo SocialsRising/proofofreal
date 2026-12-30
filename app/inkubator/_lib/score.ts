@@ -1,4 +1,4 @@
-/* The Ink Credit Score: 100 points, plus up to 35 of extra credit. Pure functions, shared by the API, the page and tests.
+/* The Ink Credit Score: 100 points, plus up to 35 of extra bonuses. Pure functions, shared by the API, the page and tests.
    Each part explains itself, so an applicant can see exactly where their points came from. */
 
 /** null means we couldn't read it yet, never zero. */
@@ -8,7 +8,7 @@ export type Holding = { key: string; name: string; max: number; usd: number | nu
 export type BoostKey = "fomo" | "opensea" | "pump";
 export const BOOSTS: { key: BoostKey; name: string; hint: string; max: number }[] = [
   { key: "pump", name: "Pump.fun", hint: "0x wallet", max: 10 },
-  { key: "fomo", name: "Fomo", hint: "0x or Solana wallet", max: 5 },
+  { key: "fomo", name: "Fomo", hint: "0x or Solana", max: 5 },
   { key: "opensea", name: "OpenSea", hint: "0x wallet", max: 5 },
 ];
 /** Links to things they already posted about Ink. */

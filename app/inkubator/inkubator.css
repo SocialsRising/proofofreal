@@ -117,6 +117,18 @@ body:has(.inkb) { background: #000; }
 .inkb .steps a:hover { text-decoration: underline; }
 .inkb .steps .done { border-color: var(--yolk); }
 .inkb .steps .now { border-color: var(--violet-hi); color: var(--text); font-weight: 700; }
+.inkb .bags { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.inkb .bags.six { grid-template-columns: repeat(3, 1fr); margin: 10px 0 8px; }
+.inkb .bags li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; align-items: baseline; align-content: start; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--plum-2); font-size: .94rem; }
+.inkb .bags b { font-weight: 700; }
+.inkb .bags:not(.six) li { font-size: .88rem; padding: 10px 11px; gap: 0 4px; }
+.inkb .bags span { color: var(--yolk); font-weight: 700; }
+.inkb .bags i { grid-column: 1 / -1; font-style: normal; color: var(--soft); font-size: .86rem; }
+.inkb .bags.six li:not(.on) :is(b, span) { color: var(--soft); font-weight: 500; }
+.inkb .bags li.on { border-color: var(--yolk); background: var(--plum); }
+.inkb .scan .extra { border-bottom: 2px solid var(--plum-2); padding: 10px 0; }
+.inkb .scan .extra .pair { padding: 8px 0 12px; }
+.inkb .btn.tall { min-height: 60px; }
 .inkb .parts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 22px 32px; }
 .inkb .part-top { display: flex; justify-content: space-between; gap: 12px; }
 .inkb .num i { font-style: normal; font-weight: 400; color: var(--soft); }
@@ -339,6 +351,8 @@ body:has(.inkb) { background: #000; }
   .inkb .next { padding: 20px 16px; }
   .inkb .next .btn { padding: 0 14px; }
   .inkb .btn.text { padding-left: 0; }
+  .inkb .bags, .inkb .bags.six { grid-template-columns: 1fr 1fr; }
+  .inkb .scan .scan-row .btn.tall { min-height: 48px; }
   .inkb .parts { gap: 18px 16px; }
   .inkb .part-top { font-size: .92rem; gap: 6px; }
   .inkb .part-note { font-size: .8rem; line-height: 1.4; }

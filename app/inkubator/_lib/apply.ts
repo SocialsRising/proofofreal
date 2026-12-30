@@ -31,8 +31,9 @@ export async function signedBy(handle: string, wallet: Address, sig: string, iss
 }
 
 export function rescore(a: App) {
-  // A wallet only counts once it's signed for, so nobody can apply with a stranger's bags.
-  const t = tally({ x: a.x, ethos: a.ethos, ink: a.signed ? a.ink : null, hold: a.signed ? a.hold : [], posted: !!a.post, boosts: a.boosts, past: a.past });
+  // The main wallet counts right away, signed or not. The card is minted to it, so naming a stranger's wallet only helps the
+  // stranger. A wallet can be on one application, and signing for it beats having typed it in (see `claim`).
+  const t = tally({ x: a.x, ethos: a.ethos, ink: a.ink, hold: a.hold, posted: !!a.post, boosts: a.boosts, past: a.past });
   a.parts = t.parts; a.total = t.total;
   return a;
 }
@@ -99,10 +100,26 @@ export async function contested(a: App, who: string) {
 /** Recounts these applicants, once each. A friend's score can change what their referrer earns. */
 const placeAll = (names: (string | undefined)[]) => Promise.all([...new Set(names.flatMap((n) => (n ? [n.toLowerCase()] : [])))].map(place));
 
-/** Puts a verified application on the list. Each signed wallet and each boost wallet can only be on one application. */
+/** Takes the main wallet for this applicant. If someone who never signed for it has it, a signature takes it over: they lose
+    the wallet and its points, and are returned so their place on the board can be recounted. */
+async function claim(a: App, h: string): Promise<{ from?: string } | { error: string }> {
+  const k = K.wallet(a.w);
+  if (await take(k, h)) return {};
+  if (!a.signed) return { error: "Another application already uses that wallet. If it's yours, verify it. If not, use a different one." };
+  const from = await kv<string | null>("GET", k), raw = from ? await kv<string | null>("HGET", K.apps, from) : null, o = raw ? (JSON.parse(raw) as App) : null;
+  if (o && o.w === a.w) {
+    if (o.signed) return { error: "That wallet already applied with another X account. Use a different wallet." };
+    await kv("HSET", K.apps, from!, JSON.stringify(rescore({ ...o, w: "", ink: null, hold: [] })));
+  }
+  await kv("SET", k, h);
+  return { from: o ? from! : undefined };
+}
+
+/** Puts a verified application on the list. Each main wallet and each boost wallet can only be on one application. */
 export async function commit(a: App): Promise<{ first: boolean } | { error: string }> {
   const h = a.h.toLowerCase();
-  if (a.signed && !(await take(K.wallet(a.w), h))) return { error: "That wallet already applied with another X account. Use a different wallet." };
+  const got = await claim(a, h);
+  if ("error" in got) return got;
   for (const b of BOOSTS) {
     const x = a.boosts[b.key];
     if (x?.s === "ok" && !(await take(K.boost(x.w), h))) x.s = "used";
@@ -111,30 +128,30 @@ export async function commit(a: App): Promise<{ first: boolean } | { error: stri
   const raw = await kv<string | null>("HGET", K.apps, h), old = raw ? (JSON.parse(raw) as App) : null;
   if (old) {
     a.at = old.at;
-    if (old.signed && !(a.signed && old.w === a.w)) await release(K.wallet(old.w), h);
+    if (old.w && old.w !== a.w) await release(K.wallet(old.w), h);
     const keep = new Set(BOOSTS.flatMap((b) => (a.boosts[b.key]?.s === "ok" ? [K.boost(a.boosts[b.key]!.w)] : [])));
     for (const b of BOOSTS) { const x = old.boosts[b.key]; if (x?.s === "ok" && !keep.has(K.boost(x.w))) await release(K.boost(x.w), h); }
   }
   if (old?.ref && old.ref.toLowerCase() !== a.ref?.toLowerCase()) await kv("SREM", K.ref(old.ref), h);
   await kvMany([["HSET", K.apps, h, JSON.stringify(a)], ...(a.ref ? [["SADD", K.ref(a.ref), h]] : [])]);
-  await placeAll([h, a.ref, old?.ref]);
+  await placeAll([h, a.ref, old?.ref, got.from]);
   return { first: !old };
 }
 export async function withdraw(a: App) {
   const h = a.h.toLowerCase(), mine = (await kv<string[]>("HGETALL", K.claims(h))).filter((_, i) => i % 2 === 0);
   await kvMany([["DEL", K.claims(h)], ...mine.map((q): Cmd => ["HDEL", K.reviews, `${h}|${q}`]), ["HDEL", K.apps, h], ["ZREM", K.board, h], ["HDEL", K.scans(h), a.kh], ["DEL", K.card(h)], ...(a.ref ? [["SREM", K.ref(a.ref), h]] : [])]);
-  if (a.signed) await release(K.wallet(a.w), h);
+  if (a.w) await release(K.wallet(a.w), h);
   for (const b of BOOSTS) { const x = a.boosts[b.key]; if (x?.s === "ok") await release(K.boost(x.w), h); }
   await placeAll([a.ref]);
 }
 
-export type View = Pick<App, "h" | "name" | "avatar" | "x" | "ethos" | "signed" | "ink" | "hold" | "boosts" | "idea" | "post" | "parts" | "total"> & Required<Pick<App, "past" | "joke" | "story" | "notes">> & { /** "" unless someone else claims this X account too */ code: string; wallet: string; in: boolean; /** points waiting for a signature */ waiting: number; /** leaderboard points, once the application is in */ standing: Standing | null; rank: number | null; of: number | null; tag: string; ref: string; /** people with a locked spot who named this applicant */ invited: number };
+export type View = Pick<App, "h" | "name" | "avatar" | "x" | "ethos" | "signed" | "ink" | "hold" | "boosts" | "idea" | "post" | "parts" | "total"> & Required<Pick<App, "past" | "joke" | "story" | "notes">> & { /** "" unless someone else claims this X account too */ code: string; wallet: string; in: boolean; /** another application already uses this wallet */ taken: boolean; /** leaderboard points, once the application is in */ standing: Standing | null; rank: number | null; of: number | null; tag: string; ref: string; /** people with a locked spot who named this applicant */ invited: number };
 /** What the applicant sees about their own application. Only ever sent to the browser that holds its key. */
 export async function view(a: App, isIn: boolean, who: string): Promise<View> {
   const st = isIn ? await place(a.h) : null;
   const [r, n, inv] = isIn ? ((await kvMany([["ZREVRANK", K.board, a.h.toLowerCase()], ["ZCARD", K.board], ["SCARD", K.ref(a.h)]])) as (number | null)[]) : [null, null, 0];
   const code = !isIn && (await contested(a, who)) ? a.code : "";
-  const all = a.w && !a.signed ? tally({ x: null, ethos: null, ink: a.ink, hold: a.hold, posted: false, boosts: {} }).total : 0;
+  const owner = !isIn && a.w ? await kv<string | null>("GET", K.wallet(a.w)) : null;
   const { h, name, avatar, x, ethos: e, signed, ink: i, hold, boosts, idea, post, parts, total } = a;
-  return { h, name, avatar, code, x, ethos: e, signed, ink: i, hold, boosts, idea, post, parts, total, wallet: a.w, in: isIn, waiting: all, standing: st, rank: r == null ? null : Number(r) + 1, of: n == null ? null : Number(n), tag: X_TAG, past: a.past ?? [], joke: a.joke ?? "", story: a.story ?? "", notes: a.notes ?? "", ref: a.ref ?? "", invited: Number(inv ?? 0) };
+  return { h, name, avatar, code, x, ethos: e, signed, ink: i, hold, boosts, idea, post, parts, total, wallet: a.w, in: isIn, taken: !!owner && owner !== a.h.toLowerCase(), standing: st, rank: r == null ? null : Number(r) + 1, of: n == null ? null : Number(n), tag: X_TAG, past: a.past ?? [], joke: a.joke ?? "", story: a.story ?? "", notes: a.notes ?? "", ref: a.ref ?? "", invited: Number(inv ?? 0) };
 }

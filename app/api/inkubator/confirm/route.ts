@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     if (!got) return bad("Your scan expired. Scan again, then post.", 410);
     if (got.in) return ok({ app: await view(got.app, true, caller(req)) });
     const a = got.app;
-    if (!a.w) return bad("Add your Ink wallet first, so we know where your card goes.");
+    if (!a.w) return bad("Add your main wallet first, so we know where your card goes.");
     if (postTime(id) >= APPLY_CLOSES) return bad("That post was made after applications closed.", 403);
     const p = await post(id);
     if (!p) return bad("We can't see that post yet. Make sure it's public, then try again in a few seconds.", 404);
