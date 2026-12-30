@@ -29,10 +29,20 @@ export function cracksFor(handle: string): Crack[] {
   });
   return paths.sort((a, b) => a.o - b.o).map(({ d }, i) => ({ at: 4 + i * 9, d }));
 }
+/** Long cracks running out from a point, for behind the page. Same seed, same cracks. */
+export function fissure(seed: string, cx: number, cy: number, rays: number, start: number, reach: number) {
+  const r = random(seed), turn = r() * Math.PI * 2;
+  return Array.from({ length: rays }, (_, i) => {
+    const dir = turn + ((i + (r() - 0.5) * 0.6) / rays) * Math.PI * 2;
+    let x = cx + Math.cos(dir) * start, y = cy + Math.sin(dir) * start * 0.66, side = r() < 0.5 ? 1 : -1, d = `M${Math.round(x)} ${Math.round(y)}`;
+    for (let gone = start; gone < reach;) { const a = dir + side * (0.3 + r() * 0.5), step = 34 + r() * 52; x += Math.cos(a) * step; y += Math.sin(a) * step; gone += step * 0.85; side = -side; d += `L${Math.round(x)} ${Math.round(y)}`; }
+    return d;
+  });
+}
 export const opened = (score: number, at: number) => Math.max(0, Math.min(1, (score - at) / 22));
 
 /** Card colours, from a dull graphite to bright violet with a gold edge. One for each stage. */
-const FINISH = [
+export const FINISH = [
   { a: "#40345c", b: "#1d1530", c: "#0b0713", edge: "#66558c" },
   { a: "#43218f", b: "#1d0e42", c: "#0b031c", edge: "#6b45c4" },
   { a: "#5a26c4", b: "#24104f", c: "#0c0320", edge: "#8a55ff" },

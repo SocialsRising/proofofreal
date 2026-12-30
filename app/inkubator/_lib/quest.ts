@@ -13,9 +13,15 @@ export type Row = { h: string; avatar: string; pts: number };
 export type Board = { quests: Quest[]; top: Row[]; of: number };
 
 /** A friend counts once their application is in and their Ink Credit Score reaches FRIEND_SCORE. */
-export const FRIEND_SCORE = 30, FRIEND_POINTS = 10, FRIEND_MAX = 10;
+export const FRIEND_SCORE = 50, FRIEND_POINTS = 10, FRIEND_MAX = 10;
 /** The quest that's always there. The team adds the rest from its own page. */
-export const VISION: Quest = { id: "vision", title: "Share the vision", text: "Post about where Inkubator is going and the free mint, in your own words. Threads, memes and videos welcome. Copied posts earn the least.", kind: "post", points: 25, url: "", at: Date.UTC(2026, 11, 30, 8), ends: APPLY_CLOSES };
+export const VISION: Quest = { id: "vision", title: "Share the vision", text: "Post about where Inkubator is going and the free mint, in your own words. Our team reads every one. Copied posts earn nothing.", kind: "post", points: 200, url: "", at: Date.UTC(2026, 11, 30, 8), ends: APPLY_CLOSES };
+
+/** What a vision post can earn, and what the team can still give one that's far above the rest. */
+export const VISION_GUIDE = [["A quick post", "Up to 30"], ["Your own take or a good meme", "Up to 80"], ["A thread, video or art with real effort", "Up to 200+"]] as const;
+export const VISION_TOP = 300, QUEST_TOP = 300;
+/** The most the team can give a post for this quest. */
+export const mostFor = (q: Quest) => (q.id === VISION.id ? VISION_TOP : q.points);
 
 export const friendPoints = (n: number) => Math.min(n, FRIEND_MAX) * FRIEND_POINTS;
 export function standing(score: number, claims: Record<string, Claim>, friends: number): Standing {

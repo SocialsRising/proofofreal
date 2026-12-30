@@ -13,7 +13,7 @@ export function Week() {
         {WEEK.map((d) => {
           const on = now >= d.from && now < d.to, past = now >= d.to;
           return <li key={d.key} className={on ? "on" : past ? "past" : ""} aria-current={on ? "date" : undefined}>
-            <span className="week-when">{d.when}</span><h3>{d.title}</h3><p className="soft">{d.text}</p>
+            <b className="week-day" aria-hidden>{d.day}</b><span className="week-when">{d.when}</span><h3>{d.title}</h3><p className="soft">{d.text}</p>
           </li>;
         })}
       </ol>

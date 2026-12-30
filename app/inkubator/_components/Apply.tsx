@@ -11,6 +11,7 @@ import { stage, BOOSTS, MAX, MAX_BOOST, MAX_EXTRA_CREDIT, MAX_PAST, PAST_EACH, P
 import { inkWagmi } from "../_lib/wagmi";
 import { Card } from "./Card";
 import { Countdown } from "./Countdown";
+import { Fissure } from "./Fissure";
 import { Quests } from "./Quests";
 import { title } from "../_lib/cracks";
 import { useOpenWallet } from "./Wallet";
@@ -131,13 +132,15 @@ export function Apply() {
 
   return (<>
     <section className={`pass ${app ? "scanned" : ""}`} id="apply">
-      <div className="pass-card"><Card score={app ? app.total : null} busy={busy === "scan" || busy === "load"} who={app?.h} pic={app?.avatar} title={app ? title(app.parts) : undefined} />{app && <SaveCard key={`${app.h}${app.total}`} who={app.h} score={app.total} saved={saved} share={mine} code={app.code} />}</div>
-      <div className="pass-main">
+      <Fissure />
+      {!app && <div className="pass-top">
+        <h1>What&apos;s your Ink Credit Score?</h1>
+        <p className="lead">Find out in seconds, then apply for the Crack Card, the free mint from Inkubator. <a href="#vision">Read the vision</a></p>
+      </div>}
+      <div className="pass-card"><Card score={app ? app.total : null} busy={busy === "scan" || busy === "load"} who={app?.h} pic={app?.avatar} title={app ? title(app.parts) : undefined} />{app ? <SaveCard key={`${app.h}${app.total}`} who={app.h} score={app.total} saved={saved} share={mine} code={app.code} /> : !closed && <Countdown onEnd={() => setClosed(true)} />}</div>
+      <div className="pass-main slip">
         {!app ? <>
-          <h1>What&apos;s your Ink Credit Score?</h1>
-          <p className="lead">Add your X name and main wallet to find out, then apply for the Crack Card, the free mint from Inkubator. <a href="#vision">Read the vision</a></p>
-          {closed ? <p className="notice"><b>Applications are closed.</b> Picked wallets mint for free on OpenSea {MINT_TEXT}. Join the <a href={LINKS.discord} target="_blank" rel="noopener noreferrer" onClick={() => beacon("discord_click")}>Discord</a> for news.</p> :
-          <><Countdown onEnd={() => setClosed(true)} />
+          {closed ? <p><b>Applications are closed.</b> Picked wallets mint for free on OpenSea {MINT_TEXT}. Join the <a href={LINKS.discord} target="_blank" rel="noopener noreferrer" onClick={() => beacon("discord_click")}>Discord</a> for news.</p> :
           <form className="scan" onSubmit={(e) => { e.preventDefault(); void run("scan", () => save({ x: handle, wallet: wallet.trim() })); }}>
             <div><label htmlFor="x-handle">Your X handle</label><input id="x-handle" className="tall" value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="@inkonchain" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={60} /></div>
             <div>
@@ -159,7 +162,7 @@ export function Apply() {
             <button className="btn main big" disabled={!!busy}>{busy === "scan" ? "Pulling your file…" : "Get my score"}</button>
             {oops("scan")}
             <p className="fine">Your wallet stays private. Applying doesn&apos;t guarantee a mint spot. Once you apply, your X name and points show on the leaderboard.</p>
-          </form></>}
+          </form>}
         </> : <>
           <div className="who">
             <div>

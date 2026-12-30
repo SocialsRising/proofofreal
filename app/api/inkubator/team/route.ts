@@ -4,7 +4,7 @@ import { place, quests, recount, reviews } from "../../../inkubator/_lib/board";
 import { APPLY_CLOSES } from "../../../inkubator/_lib/config";
 import { bad, body, isTeam, limited, ok, str } from "../../../inkubator/_lib/guard";
 import { cleanText } from "../../../inkubator/_lib/launch";
-import { VISION, type Claim, type Quest, type Review } from "../../../inkubator/_lib/quest";
+import { QUEST_TOP, VISION, type Claim, type Quest, type Review } from "../../../inkubator/_lib/quest";
 import { K, kv, kvMany, storeOn } from "../../../inkubator/_lib/store";
 import { postId } from "../../../inkubator/_lib/x";
 
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
       if (title.length < 3) return bad("Give the quest a title.");
       if (kind === "comment" && !id) return bad("Add the link to the post people should comment on.");
       if (link && !id) return bad("That link doesn't look like an X post.");
-      if (!Number.isInteger(points) || points < 1 || points > 100) return bad("Points go from 1 to 100.");
+      if (!Number.isInteger(points) || points < 1 || points > QUEST_TOP) return bad(`Points go from 1 to ${QUEST_TOP}.`);
       const ends = hours === 0 ? APPLY_CLOSES : now + hours * 3_600_000;
       if (!Number.isFinite(ends) || ends <= now || hours > 24 * 60) return bad("Pick when it ends.");
       const q: Quest = { id: randomBytes(5).toString("hex"), title, text, kind, points, url: id ? `https://x.com/i/status/${id}` : "", at: now, ends };

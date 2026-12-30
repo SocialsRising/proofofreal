@@ -7,7 +7,6 @@ const LIST: { name: string; text: string; soon: string; url: string; step?: "dis
   { name: "Discord", text: "Mint news, games and help", soon: "", url: LINKS.discord, step: "discord_click" },
   { name: "Free mint on OpenSea", text: "Mint your Crack Card", soon: `Opens ${MINT_TEXT}`, url: LINKS.opensea, step: "mint_click" },
   { name: "X", text: "@socialsrising", soon: "", url: LINKS.x },
-  { name: "Telegram", text: "Chat with the team", soon: "", url: LINKS.telegram },
 ];
 export function Links() {
   return (

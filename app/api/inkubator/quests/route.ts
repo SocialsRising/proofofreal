@@ -3,7 +3,7 @@
 import { load, view } from "../../../inkubator/_lib/apply";
 import { quests } from "../../../inkubator/_lib/board";
 import { bad, body, caller, isKey, limited, ok, sameOrigin, str } from "../../../inkubator/_lib/guard";
-import { checkQuest, type Claim, type Review } from "../../../inkubator/_lib/quest";
+import { mostFor, checkQuest, type Claim, type Review } from "../../../inkubator/_lib/quest";
 import { K, count, kv, kvMany, storeOn, take } from "../../../inkubator/_lib/store";
 import { cleanHandle, post, postId, postTime } from "../../../inkubator/_lib/x";
 
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     if (!(await take(K.post(id), `${h}|${q.id}`))) return bad("That post was already used. Make a new one for this quest.", 409);
     const url = `https://x.com/${a.h}/status/${id}`, now = Date.now(), sure = q.kind === "comment" && p.to !== null;
     const claim: Claim = { s: sure ? "ok" : "wait", pts: sure ? q.points : 0, url, at: now };
-    const review: Review = { h: a.h, q: q.id, title: q.title, max: q.points, url, text: [...new Set(p.text.split("\n").map((l) => l.trim()).filter(Boolean))].slice(0, 12).join("\n").slice(0, 500), at: now, score: a.total };
+    const review: Review = { h: a.h, q: q.id, title: q.title, max: mostFor(q), url, text: [...new Set(p.text.split("\n").map((l) => l.trim()).filter(Boolean))].slice(0, 12).join("\n").slice(0, 500), at: now, score: a.total };
     await kvMany([["HSET", K.claims(h), q.id, JSON.stringify(claim)], sure ? ["HDEL", K.reviews, `${h}|${q.id}`] : ["HSET", K.reviews, `${h}|${q.id}`, JSON.stringify(review)]]);
     if (!old) await count("quest");
     return ok({ app: await view(a, true, caller(req)) });
