@@ -2,7 +2,7 @@
 /* The page's centrepiece: a black Crack Card that splits open in gold as the Ink Credit Score rises. Every handle has its
    own cracks, and the finish gets brighter with the score. The share image is drawn from the same rules. */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { cracksFor, finish, opened } from "../_lib/cracks";
+import { COLORS, cracksFor, finish, opened, type Color } from "../_lib/cracks";
 import { stage } from "../_lib/score";
 
 /** Counts up to a new score, so the number and the cracks land together. */
@@ -17,9 +17,9 @@ function useCount(to: number | null) {
   return n;
 }
 
-export function Card({ score, busy, who, pic, title }: { score: number | null; busy: boolean; who?: string; pic?: string; title?: string }) {
+export function Card({ score, busy, who, pic, title, color = "violet" }: { score: number | null; busy: boolean; who?: string; pic?: string; title?: string; color?: Color }) {
   const cracks = useMemo(() => cracksFor(who ?? "inkubator"), [who]);
-  const shown = useCount(score), s = score ?? 48, f = finish(s); // before a scan, show a half-cracked sample
+  const shown = useCount(score), s = score ?? 48, f = finish(s, color); // before a scan, show a half-cracked sample
   const tilt = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse") return;
     const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
@@ -28,7 +28,7 @@ export function Card({ score, busy, who, pic, title }: { score: number | null; b
   const flat = (e: PointerEvent<HTMLDivElement>) => { e.currentTarget.style.removeProperty("--ry"); e.currentTarget.style.removeProperty("--rx"); };
   return (
     <div className="cc-wrap" onPointerMove={tilt} onPointerLeave={flat}>
-      <div className={`cc ${busy ? "busy" : ""}`} style={{ "--a": f.a, "--b": f.b, "--c": f.c, "--edge": f.edge } as CSSProperties} role="img" aria-label={score == null ? "A sample Crack Card" : `${who ? `@${who}'s` : "Your"} Crack Card. Ink Credit Score ${score}, ${stage(score).name}`}>
+      <div className={`cc ${busy ? "busy" : ""}`} style={{ "--a": f.a, "--b": f.b, "--c": f.c, "--edge": f.edge, "--glow": f.glow } as CSSProperties} role="img" aria-label={score == null ? "A sample Crack Card" : `${who ? `@${who}'s` : "Your"} Crack Card. Ink Credit Score ${score}, ${stage(score).name}`}>
         <svg viewBox="0 0 640 404" aria-hidden>
           {cracks.map(({ at, d }, i) => {
             const open = opened(s, at), line = { strokeDasharray: "1 2", strokeDashoffset: 1 - open, opacity: open ? 1 : 0, transitionDelay: `${i * 80}ms` };
@@ -38,7 +38,7 @@ export function Card({ score, busy, who, pic, title }: { score: number | null; b
             </g>;
           })}
         </svg>
-        <i className="cc-shine" key={`${who}${score}`} aria-hidden />
+        <i className="cc-shine" key={`${who}${score}${color}`} aria-hidden />
         <span className="cc-brand">Crack Card</span>
         <span className="cc-chip" />
         <span className="cc-pic">{pic ? <img src={pic} alt="" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} /> : <b>{who ? who[0].toUpperCase() : "?"}</b>}</span>
@@ -46,5 +46,18 @@ export function Card({ score, busy, who, pic, title }: { score: number | null; b
         <span className="cc-foot"><span>{who ? `@${who}` : "@you"}</span><span>{score == null ? "Not scanned yet" : `${stage(score).name}${title ? `, ${title.toLowerCase()}` : ""}`}</span></span>
       </div>
     </div>
+  );
+}
+
+/** Pick a colour for the card you share. */
+export function Colors({ score, value, onPick }: { score: number; value: Color; onPick: (c: Color) => void }) {
+  return (
+    <fieldset className="hues">
+      <legend>Pick your card color</legend>
+      <div>{COLORS.map((c) => { const f = finish(Math.max(score, 45), c.key); return <label key={c.key} title={c.name}>
+        <input type="radio" name="card-color" checked={value === c.key} onChange={() => onPick(c.key)} aria-label={c.name} />
+        <i style={{ background: c.key === "black" ? "#19171f" : `linear-gradient(135deg, ${f.glow}, ${f.a})` }} aria-hidden />
+      </label>; })}</div>
+    </fieldset>
   );
 }

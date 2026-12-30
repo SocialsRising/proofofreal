@@ -1,7 +1,7 @@
 import "server-only";
 /* Draws the personal share image: one person's Crack Card with their X picture, score, title and cracks. */
 import { ImageResponse } from "next/og";
-import { CARD, cardSvg } from "./cracks";
+import { CARD, cardSvg, finish } from "./cracks";
 import { stage } from "./score";
 import type { Shared } from "./store";
 
@@ -44,12 +44,13 @@ export async function drawCard(s: Shared, k: 1 | 2) {
   const [f, face] = await Promise.all([fonts(), picture(s.avatar)]);
   const has = (n: string) => f.some((x) => x.name === n), body = has("Onest") ? "Onest" : undefined, head = has("Unbounded") ? "Unbounded" : undefined;
   const W = 772, z = (W / CARD.w) * k, p = CARD.pic, handle = `@${s.h}`;
-  const night = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630"><defs><radialGradient id="g" cx=".5" cy=".46" r=".62"><stop offset="0" stop-color="#7132f5" stop-opacity=".62"/><stop offset=".55" stop-color="#3a1590" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="630" fill="#000"/><rect width="1200" height="630" fill="url(#g)"/></svg>`;
+  const glow = finish(s.score, s.color).glow;
+  const night = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630"><defs><radialGradient id="g" cx=".5" cy=".46" r=".62"><stop offset="0" stop-color="${glow}" stop-opacity=".62"/><stop offset=".55" stop-color="${glow}" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="630" fill="#000"/><rect width="1200" height="630" fill="url(#g)"/></svg>`;
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: "#000", color: "#f6f1ff", fontFamily: body }}>
       <img alt="" src={svgUrl(night)} width={1200 * k} height={630 * k} style={{ position: "absolute", left: 0, top: 0 }} />
       <div style={{ position: "absolute", left: ((1200 - W) / 2) * k, top: 34 * k, width: CARD.w * z, height: CARD.h * z, display: "flex", transform: "rotate(-3deg)" }}>
-        <img alt="" src={svgUrl(cardSvg(s.h, s.score))} width={648 * z} height={412 * z} style={{ position: "absolute", left: -4 * z, top: -4 * z }} />
+        <img alt="" src={svgUrl(cardSvg(s.h, s.score, s.color))} width={648 * z} height={412 * z} style={{ position: "absolute", left: -4 * z, top: -4 * z }} />
         <div style={{ position: "absolute", left: 44 * z, top: 38 * z, fontSize: 30 * z, lineHeight: 1, letterSpacing: -0.6 * z, fontFamily: head, fontWeight: 700 }}>Crack Card</div>
         {s.since && <div style={{ position: "absolute", left: 128 * z, top: 101 * z, display: "flex", flexDirection: "column", fontSize: 16 * z, lineHeight: 1.3 }}><span>On X since</span><span style={{ fontFamily: head, fontWeight: 700 }}>{String(s.since)}</span></div>}
         <div style={{ position: "absolute", left: 40 * z, top: 172 * z, fontSize: 128 * z, lineHeight: 1, letterSpacing: -6 * z, fontFamily: head, fontWeight: 700 }}>{String(s.score)}</div>

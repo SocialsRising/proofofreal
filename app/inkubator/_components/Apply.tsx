@@ -9,14 +9,14 @@ import { HOLDINGS, LINKS, MINT_TEXT, PATH, SITE, SUPPLY, X_TAG, applyClosed, sho
 import { walletMessage } from "../_lib/message";
 import { stage, BOOSTS, MAX, MAX_BOOST, boostScore, holdingScore, type Boost, type BoostKey } from "../_lib/score";
 import { inkWagmi } from "../_lib/wagmi";
-import { Card } from "./Card";
+import { Card, Colors } from "./Card";
 import { Countdown } from "./Countdown";
 import { Fissure } from "./Fissure";
 import { Quests } from "./Quests";
-import { title } from "../_lib/cracks";
+import { isColor, title, type Color } from "../_lib/cracks";
 import { useOpenWallet } from "./Wallet";
 
-const SAVED = "inkb-pass";
+const SAVED = "inkb-pass", HUE = "inkb-color";
 type Saved = { key: string; x: string };
 const read = (): Saved | null => { try { const s = JSON.parse(localStorage.getItem(SAVED) ?? "null"); return s?.key && s?.x ? s : null; } catch { return null; } };
 const write = (s: Saved | null) => { try { if (s) localStorage.setItem(SAVED, JSON.stringify(s)); else localStorage.removeItem(SAVED); } catch {} };
@@ -41,19 +41,19 @@ function Part({ name, got, max, children }: { name: string; got: number; max: nu
 }
 
 /** Makes the public card behind someone's personal link. keepalive lets it finish while X opens. */
-const publish = (saved: Saved | null, code: string) => { if (saved && !code) void fetch("/api/inkubator/card", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ ...saved, share: true }) }).catch(() => {}); };
+const publish = (saved: Saved | null, code: string, color: Color) => { if (saved && !code) void fetch("/api/inkubator/card", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ ...saved, color, share: true }) }).catch(() => {}); };
 
-function SaveCard({ who, score, saved, share, code }: { who: string; score: number; saved: Saved | null; share: string; code: string }) {
+function SaveCard({ who, score, saved, share, code, color }: { who: string; score: number; saved: Saved | null; share: string; code: string; color: Color }) {
   const [file, setFile] = useState<File | null>(null), [busy, setBusy] = useState(false), [note, setNote] = useState("");
   // Phones can hand the picture straight to X, Photos or a chat. Fetching it early keeps the tap inside the browser's time limit.
   const phone = typeof navigator !== "undefined" && !!navigator.canShare && matchMedia("(pointer: coarse)").matches;
   async function get() {
-    const r = await fetch("/api/inkubator/card", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(saved) });
+    const r = await fetch("/api/inkubator/card", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...saved, color }) });
     if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? "We couldn't draw your card. Try again.");
     const f = new File([await r.blob()], `inkubator-card-${who}-${score}.png`, { type: "image/png" });
     setFile(f); return f;
   }
-  useEffect(() => { if (phone && saved) get().catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!phone || !saved) return; const t = setTimeout(() => void get().catch(() => {}), 900); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   async function save() {
     setBusy(true); setNote("");
     try {
@@ -65,7 +65,7 @@ function SaveCard({ who, score, saved, share, code }: { who: string; score: numb
   }
   return <div className="cc-act">
     <button type="button" className="btn line small" onClick={() => void save()} disabled={busy}>{busy ? "Drawing…" : phone ? "Share my card" : "Save my card"}</button>
-    {!code && <button type="button" className="btn text small" onClick={() => { publish(saved, code); navigator.clipboard.writeText(share).then(() => setNote("Link copied. It shows your card."), () => window.prompt("Copy your link", share)); }}>Copy my card link</button>}
+    {!code && <button type="button" className="btn text small" onClick={() => { publish(saved, code, color); navigator.clipboard.writeText(share).then(() => setNote("Link copied. It shows your card."), () => window.prompt("Copy your link", share)); }}>Copy my card link</button>}
     {note && <p className="fine" role="status">{note}</p>}
   </div>;
 }
@@ -74,12 +74,12 @@ export function Apply() {
   const [app, setApp] = useState<View | null>(null), [saved, setSaved] = useState<Saved | null>(null);
   const [handle, setHandle] = useState(""), [url, setUrl] = useState(""), [wallet, setWallet] = useState(""), [paste, setPaste] = useState<string | null>(null), [went, setWent] = useState(false);
   const [boost, setBoost] = useState<Partial<Record<BoostKey, string>>>({}), [ref, setRef] = useState("");
-  const [closed, setClosed] = useState(false), [busy, setBusy] = useState(""), [err, setErr] = useState<{ at: string; m: string } | null>(null);
+  const [closed, setClosed] = useState(false), [color, setColor] = useState<Color>("violet"), [busy, setBusy] = useState(""), [err, setErr] = useState<{ at: string; m: string } | null>(null);
   const { address, connector } = useAccount(), openWallet = useOpenWallet();
 
   const show = (a: View) => { setApp(a); setRef(a.ref); setBoost(Object.fromEntries(BOOSTS.map((b) => [b.key, a.boosts[b.key]?.w ?? ""]))); };
   useEffect(() => {
-    beacon("view"); setRef(invitedBy()); setClosed(applyClosed());
+    beacon("view"); try { const c = localStorage.getItem(HUE); if (isColor(c)) setColor(c); } catch {} setRef(invitedBy()); setClosed(applyClosed());
     const s = read();
     if (!s) return;
     setBusy("load");
@@ -107,7 +107,7 @@ export function Apply() {
   });
   const reset = () => { write(null); setSaved(null); setApp(null); setHandle(""); setWallet(address ?? ""); setPaste(null); setWent(false); setUrl(""); setBoost({}); setRef(invitedBy()); setErr(null); };
   // The personal link shows this person's own card on X. If someone else claims the account too, use the plain page.
-  const mine = app && !app.code ? `${SITE}${PATH}/card/${app.h}/${app.total}` : `${SITE}${PATH}`;
+  const mine = app && !app.code ? `${SITE}${PATH}/card/${app.h}/${app.total}${color === "violet" ? "" : `-${color}`}` : `${SITE}${PATH}`;
   const oops = (at: string) => err?.at === at && <p className="err" role="alert">{err.m}</p>;
 
   const text = app ? `My Ink Credit Score is ${app.total}\n\nI'm applying for the free Crack Card mint by @${X_TAG} on Ink.\n\nApply before Saturday 4 PM PST below\n${mine}${app.code ? `\n\n${app.code}` : ""}` : "";
@@ -128,7 +128,7 @@ export function Apply() {
         <h1>What&apos;s your Ink Credit Score?</h1>
         <p className="lead">Find out in seconds, then apply for the Crack Card, a free mint of {SUPPLY} from Inkubator. <a href="#vision">Read the vision</a></p>
       </div>}
-      <div className="pass-card"><Card score={app ? app.total : null} busy={busy === "scan" || busy === "load"} who={app?.h} pic={app?.avatar} title={app ? title(app.parts) : undefined} />{app ? <SaveCard key={`${app.h}${app.total}`} who={app.h} score={app.total} saved={saved} share={mine} code={app.code} /> : !closed && <Countdown onEnd={() => setClosed(true)} />}</div>
+      <div className="pass-card"><Card score={app ? app.total : null} busy={busy === "scan" || busy === "load"} who={app?.h} pic={app?.avatar} title={app ? title(app.parts) : undefined} color={app ? color : undefined} />{app ? <><Colors score={app.total} value={color} onPick={(c) => { setColor(c); try { localStorage.setItem(HUE, c); } catch {} }} /><SaveCard key={`${app.h}${app.total}${color}`} who={app.h} score={app.total} saved={saved} share={mine} code={app.code} color={color} /></> : !closed && <Countdown onEnd={() => setClosed(true)} />}</div>
       <div className="pass-main slip">
         {!app ? <>
           {closed ? <p><b>Applications are closed.</b> Picked wallets mint for free on OpenSea {MINT_TEXT}. Join the <a href={LINKS.discord} target="_blank" rel="noopener noreferrer" onClick={() => beacon("discord_click")}>Discord</a> for news.</p> :
@@ -225,7 +225,7 @@ export function Apply() {
               {!closed && <><p className="soft">{app.code ? <>Someone else scanned @{app.h} too, so your post includes <span className="code">{app.code}</span> to prove it&apos;s you. Leave it in.</> : `Keep @${app.tag} in the post. It adds ${MAX.post} points.`}</p>
               <blockquote className="preview">{text}</blockquote>
               {!app.code && <p className="soft">Your link shows your card on X. For a bigger picture, save your card and add it to the post.</p>}
-              <a className="btn main" href={`https://x.com/intent/post?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={() => { setWent(true); beacon("post_click"); publish(saved, app.code); }}>Post on X</a></>}
+              <a className="btn main" href={`https://x.com/intent/post?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={() => { setWent(true); beacon("post_click"); publish(saved, app.code, color); }}>Post on X</a></>}
               <form onSubmit={(e) => { e.preventDefault(); void run("post", async () => {
                 try { show((await api<{ app: View }>("confirm", { ...saved, url })).app); setTimeout(() => document.getElementById("apply")?.scrollIntoView(), 50); }
                 catch (x) { const now = await api<{ app: View | null }>("status", saved).catch(() => null); if (now?.app) setApp(now.app); throw x; } // the code may be needed now

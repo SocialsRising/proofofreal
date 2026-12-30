@@ -82,7 +82,7 @@ body:has(.inkb) { background: #000; }
 .inkb .notice { background: var(--plum); border-radius: 22px; padding: 22px 24px; }
 
 .inkb .cc-wrap { perspective: 1100px; width: min(100%, 520px); margin: 0 auto; container-type: inline-size; }
-.inkb .cc { position: relative; aspect-ratio: 640 / 404; border-radius: 5.4cqw; overflow: hidden; background: linear-gradient(135deg, var(--a), var(--b) 45%, var(--c)); box-shadow: inset 0 0 0 2px var(--edge), 0 0 90px rgb(113 50 245 / .42); transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease-out; animation: inkb-deal 1s cubic-bezier(.2, 1.1, .4, 1) both; }
+.inkb .cc { position: relative; aspect-ratio: 640 / 404; border-radius: 5.4cqw; overflow: hidden; background: linear-gradient(135deg, var(--a), var(--b) 45%, var(--c)); box-shadow: inset 0 0 0 2px var(--edge), 0 0 90px color-mix(in srgb, var(--glow) 45%, transparent); transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease-out; animation: inkb-deal 1s cubic-bezier(.2, 1.1, .4, 1) both; }
 .inkb .cc.busy { animation: inkb-shake .5s ease-in-out infinite; }
 .inkb .cc svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .inkb .cc > span { position: absolute; }
@@ -92,6 +92,15 @@ body:has(.inkb) { background: #000; }
 @keyframes inkb-shine { to { transform: translateX(100%) } }
 .inkb .cc-pic { left: 66.25cqw; top: 7.5cqw; width: 26.25cqw; height: 26.25cqw; border-radius: 4cqw; overflow: hidden; border: .6cqw solid #ffd98a; background: var(--plum-2); display: grid; place-items: center; font-family: var(--f-display); font-size: 12cqw; line-height: 1; }
 .inkb .cc-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.inkb .hues { border: 0; margin: 20px 0 0; padding: 0; text-align: center; }
+.inkb .hues legend { margin: 0 auto 4px; padding: 0; font-size: .94rem; font-weight: 500; }
+.inkb .hues div { display: flex; justify-content: center; }
+.inkb .hues label { position: relative; display: grid; place-items: center; width: 42px; height: 44px; margin: 0; cursor: pointer; }
+.inkb .hues input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.inkb .hues i { width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 0 1px rgb(255 255 255 / .35); transition: transform .15s; }
+.inkb .hues input:checked + i { box-shadow: 0 0 0 3px #000, 0 0 0 5px #fff; }
+.inkb .hues label:hover i { transform: scale(1.1); }
+.inkb .hues input:focus-visible + i { outline: 3px solid var(--yolk); outline-offset: 6px; }
 .inkb .cc-act { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; margin-top: 18px; text-align: center; }
 .inkb .cc-act .fine { flex-basis: 100%; }
 .inkb .count { display: grid; gap: 12px; justify-items: center; text-align: center; margin-top: 34px; }

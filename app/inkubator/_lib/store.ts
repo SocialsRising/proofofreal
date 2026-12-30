@@ -19,6 +19,7 @@ import "server-only";
    inkb:rl:<...>         rate limits, 10 minutes */
 import { createHash } from "node:crypto";
 import type { Boost, BoostKey, Holding, InkStats, Parts, XStats } from "./score";
+import type { Color } from "./cracks";
 import type { Split } from "./fees";
 
 const URL_ = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL ?? "";
@@ -78,7 +79,7 @@ export type App = {
   parts: Parts; total: number;
 };
 /** What a shared card shows, and nothing else. */
-export type Shared = { h: string; avatar: string; score: number; title: string; /** year they joined X */ since: number | null };
+export type Shared = { h: string; avatar: string; score: number; title: string; /** year they joined X */ since: number | null; /** missing on cards shared before colours */ color?: Color };
 export type Coin = { token: string; name: string; symbol: string; logo: string; creator: string; at: number; split: Split; other: number; /** X username the creator said referred them */ ref?: string };
 
 /** Earlier applications rank above later ones with the same score. */
