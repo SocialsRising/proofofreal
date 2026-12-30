@@ -5,7 +5,7 @@ import { LINKS, MINT_TEXT } from "../_lib/config";
 
 const LIST: { name: string; text: string; soon: string; url: string; step?: "discord_click" | "mint_click" }[] = [
   { name: "Discord", text: "Mint news, games and help", soon: "", url: LINKS.discord, step: "discord_click" },
-  { name: "Free mint on OpenSea", text: "Mint your Inkubator Card", soon: `Opens ${MINT_TEXT}`, url: LINKS.opensea, step: "mint_click" },
+  { name: "Free mint on OpenSea", text: "Mint your Crack Card", soon: `Opens ${MINT_TEXT}`, url: LINKS.opensea, step: "mint_click" },
   { name: "X", text: "@socialsrising", soon: "", url: LINKS.x },
   { name: "Telegram", text: "Chat with the team", soon: "", url: LINKS.telegram },
 ];

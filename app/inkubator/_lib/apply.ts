@@ -1,5 +1,5 @@
 import "server-only";
-/* One Inkubator Card application: build it from public data, save it, and shape what its owner gets to see. */
+/* One Crack Card application: build it from public data, save it, and shape what its owner gets to see. */
 import { randomBytes } from "node:crypto";
 import type { Address } from "viem";
 import { place } from "./board";

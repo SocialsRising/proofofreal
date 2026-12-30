@@ -44,6 +44,7 @@ body:has(.inkb) { background: #000; }
 .inkb .btn.big { min-height: 56px; padding: 0 32px; font-size: 1.08rem; }
 .inkb .btn.wide { width: 100%; }
 .inkb .btn:disabled { opacity: .5; cursor: not-allowed; }
+.inkb .fine .link + .link { margin-left: 14px; }
 .inkb .link { background: none; border: 0; padding: 6px 0; font: inherit; font-size: .9rem; color: var(--shell); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .inkb :is(input:not([type=range]):not([type=file]), textarea) { width: 100%; min-height: 48px; padding: 11px 16px; border-radius: 14px; border: 2px solid var(--line); background: #08030f; color: var(--text); font: inherit; }
 .inkb textarea { resize: vertical; }
@@ -52,7 +53,7 @@ body:has(.inkb) { background: #000; }
 .inkb label, .inkb legend { display: block; font-weight: 500; margin-bottom: 6px; padding: 0; }
 .inkb label i { color: var(--soft); font-style: normal; font-weight: 400; font-size: .875rem; }
 
-/* Inkubator Card application */
+/* Crack Card application */
 .inkb .pass { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 24px 64px; align-items: center; padding: 40px 0 96px; }
 .inkb .pass-main { grid-column: 1; grid-row: 1; display: grid; gap: 22px; min-width: 0; }
 .inkb .pass-card { grid-column: 2; grid-row: 1; min-width: 0; }
@@ -80,6 +81,8 @@ body:has(.inkb) { background: #000; }
 .inkb .cc > span { position: absolute; }
 .inkb .cc-brand { left: 7cqw; top: 6.5cqw; font-family: var(--f-display); font-weight: 700; font-size: 4.6cqw; line-height: 1; letter-spacing: -.02em; }
 .inkb .cc-chip { left: 7cqw; top: 16cqw; width: 11cqw; height: 8cqw; border-radius: 1.8cqw; background: linear-gradient(90deg, transparent 47%, #0c0320aa 47% 53%, transparent 53%), linear-gradient(transparent 46%, #0c0320aa 46% 54%, transparent 54%), var(--yolk); }
+.inkb .cc-shine { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / .2) 48%, rgb(255 217 138 / .16) 53%, transparent 63%); transform: translateX(-100%); animation: inkb-shine 1.5s .5s ease-out; }
+@keyframes inkb-shine { to { transform: translateX(100%) } }
 .inkb .cc-pic { left: 66.25cqw; top: 7.5cqw; width: 26.25cqw; height: 26.25cqw; border-radius: 4cqw; overflow: hidden; border: .6cqw solid #ffd98a; background: var(--plum-2); display: grid; place-items: center; font-family: var(--f-display); font-size: 12cqw; line-height: 1; }
 .inkb .cc-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .inkb .cc-act { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; margin-top: 18px; text-align: center; }
@@ -107,6 +110,13 @@ body:has(.inkb) { background: #000; }
 .inkb .who { display: flex; gap: 16px; align-items: center; }
 .inkb .who > div { min-width: 0; display: grid; gap: 4px; }
 .inkb .who-name { font-size: clamp(1.35rem, 2.8vw, 1.9rem); font-weight: 600; overflow-wrap: anywhere; }
+.inkb .tier { color: var(--yolk); }
+.inkb .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-weight: 500; font-size: .95rem; }
+.inkb .steps li { border-top: 5px solid var(--plum-2); border-radius: 3px; padding-top: 8px; color: var(--soft); }
+.inkb .steps a { color: inherit; text-decoration: none; }
+.inkb .steps a:hover { text-decoration: underline; }
+.inkb .steps .done { border-color: var(--yolk); }
+.inkb .steps .now { border-color: var(--violet-hi); color: var(--text); font-weight: 700; }
 .inkb .parts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 22px 32px; }
 .inkb .part-top { display: flex; justify-content: space-between; gap: 12px; }
 .inkb .num i { font-style: normal; font-weight: 400; color: var(--soft); }
@@ -328,7 +338,10 @@ body:has(.inkb) { background: #000; }
   .inkb .links li > * { padding: 14px 16px; }
   .inkb .next { padding: 20px 16px; }
   .inkb .next .btn { padding: 0 14px; }
-  .inkb .parts { grid-template-columns: 1fr; gap: 18px; }
+  .inkb .btn.text { padding-left: 0; }
+  .inkb .parts { gap: 18px 16px; }
+  .inkb .part-top { font-size: .92rem; gap: 6px; }
+  .inkb .part-note { font-size: .8rem; line-height: 1.4; }
   .inkb .v-end { padding: 28px 20px; border-radius: 26px; }
   .inkb .v-end .btn { width: 100%; }
   .inkb .v-beat > div { grid-template-columns: 1fr; gap: 0; }

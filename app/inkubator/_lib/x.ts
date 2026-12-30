@@ -61,7 +61,7 @@ export function checkPost(p: Post, id: string, want: { handle: string; /** only 
   if (p.author.toLowerCase() !== want.handle.toLowerCase()) return `That post is by @${p.author.slice(0, 15)}. Post it from @${want.handle}.`;
   if (postTime(id) < want.since - 60_000) return "That post is older than your scan. Use the Post on X button to make a new one.";
   if (!new RegExp(`(^|[^A-Za-z0-9_])@${want.tag}(?![A-Za-z0-9_])`, "i").test(p.text)) return `That post doesn't tag @${want.tag}. Post again with the tag in it.`;
-  if (!/crack|inkubator|ink credit/i.test(p.text)) return "That post doesn't mention the Inkubator Card. Use the Post on X button to make a new one.";
+  if (!/crack|inkubator|ink credit/i.test(p.text)) return "That post doesn't mention the Crack Card. Use the Post on X button to make a new one.";
   if (want.code && !p.text.toUpperCase().includes(want.code)) return `Someone else scanned @${want.handle} too. To prove it's you, post again with ${want.code} in it.`;
   return null;
 }

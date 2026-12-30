@@ -1,4 +1,4 @@
-// The applicant's own Inkubator Card picture. Needs the key kept in their browser. With share: true it saves the public card
+// The applicant's own Crack Card picture. Needs the key kept in their browser. With share: true it saves the public card
 // instead, which is what lets their link show the picture on X.
 import { load } from "../../../inkubator/_lib/apply";
 import { drawCard } from "../../../inkubator/_lib/draw";

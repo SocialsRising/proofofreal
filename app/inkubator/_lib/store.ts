@@ -1,5 +1,5 @@
 import "server-only";
-/* Inkubator Card applications and Inkubator launches, kept in the shared Upstash store. Every key starts with "inkb:".
+/* Crack Card applications and Inkubator launches, kept in the shared Upstash store. Every key starts with "inkb:".
 
    inkb:p:<key hash>     an application waiting for its post, kept 5 days
    inkb:app              hash handle → application (private: only the owner export reads it)

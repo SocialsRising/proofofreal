@@ -1,4 +1,4 @@
-// Inkubator Card application: scans the X handle, wallets and older Ink posts, scores them and saves the application until the
+// Crack Card application: scans the X handle, wallets and older Ink posts, scores them and saves the application until the
 // person posts (5 days). Nothing here is public: only the browser holding the key gets the result back.
 import { cleanText } from "../../../inkubator/_lib/launch";
 import { applyClosed } from "../../../inkubator/_lib/config";

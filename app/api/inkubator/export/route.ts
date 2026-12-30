@@ -1,4 +1,4 @@
-// Every confirmed Inkubator Card application as a CSV for the owner only. ?what=coins gives the coins, and ?what=allowlist gives
+// Every confirmed Crack Card application as a CSV for the owner only. ?what=coins gives the coins, and ?what=allowlist gives
 // just the wallets for OpenSea, best rank first (&top=500 for the first 500). Send the key in a header:
 // "Authorization: Bearer <INKUBATOR_SECRET, or CRON_SECRET>". Holds wallets, so it is never linked or cached.
 import { HOLDINGS } from "../../../inkubator/_lib/config";

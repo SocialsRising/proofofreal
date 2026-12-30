@@ -7,7 +7,7 @@ export const BRAND = "Inkubator";
 export const X_TAG = "socialsrising";
 export const LINKS = {
   x: "https://x.com/socialsrising", telegram: "https://t.me/socialsrising", discord: "https://discord.gg/krVPuyksQy", hookit: "https://www.hookit.fun", hookitDocs: "https://www.hookit.fun/docs",
-  /** The Inkubator Card drop on OpenSea. Empty shows it as coming. */
+  /** The Crack Card drop on OpenSea. Empty shows it as coming. */
   opensea: "",
 };
 
@@ -22,7 +22,7 @@ const day = (d: number) => Date.UTC(2027, 0, d, 8); // midnight Pacific, counted
 export const MINT_TEXT = "the week of January 4";
 export const WEEK: { key: string; when: string; from: number; to: number; title: string; text: string }[] = [
   { key: "apply", when: "Until Saturday, Jan 2 at 4 PM PST", from: day(-1), to: APPLY_CLOSES, title: "Apply and climb", text: "Get your score, send your application and do quests to rank higher." },
-  { key: "mint", when: "The week of January 4", from: day(4), to: day(9), title: "Free mint on OpenSea", text: "Picked wallets mint their Inkubator Card for free." },
+  { key: "mint", when: "The week of January 4", from: day(4), to: day(9), title: "Free mint on OpenSea", text: "Picked wallets mint their Crack Card for free." },
   { key: "play", when: "After the mint", from: day(9), to: day(40), title: "Reveal, games and launches", text: "Card art first, then new experiments. Dates go out on X and Discord." },
 ];
 

@@ -1,4 +1,4 @@
-/* One person's shared Inkubator Card. X and chat apps read the picture from here, and visitors get a button to scan their own.
+/* One person's shared Crack Card. X and chat apps read the picture from here, and visitors get a button to scan their own.
    The score in the address only keeps X from showing an old picture: what's shown is always the saved card. */
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -19,7 +19,7 @@ const image = (h: string, score: number) => `${SITE}/api/inkubator/card/${h}?v=$
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = await find((await params).handle);
   if (!c) return {};
-  const t = `@${c.h} has an Ink Credit Score of ${c.score}`, d = applyClosed() ? "The Inkubator Card is a free mint on Ink." : "What's yours? Scan yourself and apply for the free Inkubator Card mint on Ink.", images = [{ url: image(c.h, c.score), width: 1200, height: 630, alt: `${t}, ${stage(c.score).name}` }];
+  const t = `@${c.h} has an Ink Credit Score of ${c.score}`, d = applyClosed() ? "The Crack Card is a free mint on Ink." : "What's yours? Scan yourself and apply for the free Crack Card mint on Ink.", images = [{ url: image(c.h, c.score), width: 1200, height: 630, alt: `${t}, ${stage(c.score).name}` }];
   const url = `${SITE}${PATH}/card/${c.h}/${c.score}`;
   return { title: t, description: d, alternates: { canonical: url }, robots: { index: false }, openGraph: { title: t, description: d, url, images, type: "website" }, twitter: { card: "summary_large_image", title: t, description: d, site: "@socialsrising", images } };
 }
@@ -30,11 +30,11 @@ export default async function Page({ params }: Props) {
   return (
     <main className="shared">
       <Seen step="card_view" />
-      <img src={image(c.h, c.score).replace(SITE, "")} alt={`@${c.h}'s Inkubator Card. Ink Credit Score ${c.score}, ${stage(c.score).name}`} width={1200} height={630} />
+      <img src={image(c.h, c.score).replace(SITE, "")} alt={`@${c.h}'s Crack Card. Ink Credit Score ${c.score}, ${stage(c.score).name}`} width={1200} height={630} />
       <h1>@{c.h} scored {c.score}{closed ? "" : ". What's yours?"}</h1>
       {!closed && <Countdown />}
       <a className="btn main big" href={`${PATH}?ref=${c.h}`}>{closed ? "See the Inkubator" : "Get my Ink Credit Score"}</a>
-      <p className="fine">{closed ? "Inkubator Card applications are closed." : "Scan yourself and apply for the Inkubator Card, a free mint on Ink."}</p>
+      <p className="fine">{closed ? "Crack Card applications are closed." : "Scan yourself and apply for the Crack Card, a free mint on Ink."}</p>
     </main>
   );
 }

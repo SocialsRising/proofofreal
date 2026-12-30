@@ -1,5 +1,5 @@
 "use client";
-/* Inkubator Card application: scan, sign with a wallet, add extra credit, post, paste the link. The result stays in this browser. */
+/* Crack Card application: scan, sign with a wallet, add extra credit, post, paste the link. The result stays in this browser. */
 import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
 import { signMessage } from "wagmi/actions";
@@ -7,7 +7,7 @@ import type { View } from "../_lib/apply";
 import { api, beacon, compact, invitedBy, plainError, usd } from "../_lib/client";
 import { LINKS, MINT_TEXT, PATH, SITE, X_TAG, applyClosed, short } from "../_lib/config";
 import { walletMessage } from "../_lib/message";
-import { BOOSTS, MAX, MAX_BOOST, MAX_EXTRA_CREDIT, MAX_PAST, PAST_EACH, PAST_MAX, boostScore, type Boost, type BoostKey, type PastState } from "../_lib/score";
+import { stage, BOOSTS, MAX, MAX_BOOST, MAX_EXTRA_CREDIT, MAX_PAST, PAST_EACH, PAST_MAX, boostScore, type Boost, type BoostKey, type PastState } from "../_lib/score";
 import { inkWagmi } from "../_lib/wagmi";
 import { Card } from "./Card";
 import { Countdown } from "./Countdown";
@@ -113,7 +113,7 @@ export function Apply() {
   const mine = app && !app.code ? `${SITE}${PATH}/card/${app.h}/${app.total}` : `${SITE}${PATH}`;
   const oops = (at: string) => err?.at === at && <p className="err" role="alert">{err.m}</p>;
 
-  const text = app ? `My Ink Credit Score is ${app.total}\n\nI'm applying for the free Inkubator Card mint by @${X_TAG} on Ink.\n\nApply before Saturday 4 PM PST below\n${mine}${app.code ? `\n\n${app.code}` : ""}` : "";
+  const text = app ? `My Ink Credit Score is ${app.total}\n\nI'm applying for the free Crack Card mint by @${X_TAG} on Ink.\n\nApply before Saturday 4 PM PST below\n${mine}${app.code ? `\n\n${app.code}` : ""}` : "";
   const held = app?.hold.filter((h) => h.has || h.nfts) ?? [];
   const changed = app ? BOOSTS.filter((b) => (boost[b.key] ?? "").trim() !== (app.boosts[b.key]?.w ?? "")).length > 0 || ASKS.some((q) => asks[q.key].trim() !== app[q.key]) || past.trim() !== app.past.map((p) => `https://x.com/${app.h}/status/${p.id}`).join("\n") || ref.trim().replace(/^@/, "") !== app.ref : false;
 
@@ -131,7 +131,7 @@ export function Apply() {
       <div className="pass-main">
         {!app ? <>
           <h1>What&apos;s your Ink Credit Score?</h1>
-          <p className="lead">Scan yourself, then apply for the Inkubator Card, a free mint from the experimental onchain hub of Ink. <a href="#vision">See where it&apos;s going</a></p>
+          <p className="lead">Scan yourself, then apply for the Crack Card, the free mint from Inkubator. <a href="#vision">Read the vision</a></p>
           {closed ? <p className="notice"><b>Applications are closed.</b> Picked wallets mint for free on OpenSea {MINT_TEXT}. Join the <a href={LINKS.discord} target="_blank" rel="noopener noreferrer" onClick={() => beacon("discord_click")}>Discord</a> for news.</p> :
           <><Countdown onEnd={() => setClosed(true)} />
           <form className="scan" onSubmit={(e) => { e.preventDefault(); void run("scan", () => save({ x: handle, wallet: "" })); }}>
@@ -140,7 +140,7 @@ export function Apply() {
               <legend>Where else do you trade? <i>All optional, up to {MAX_BOOST} points</i></legend>
               <div className="pair">{tradeFields("s")}{refField("s-ref")}</div>
             </fieldset>
-            <button className="btn main big" disabled={!!busy}>{busy === "scan" ? "Scanning…" : "Scan my score"}</button>
+            <button className="btn main big" disabled={!!busy}>{busy === "scan" ? "Pulling your file…" : "Get my score"}</button>
             {oops("scan")}
             <p className="fine">No login needed. Applying doesn&apos;t guarantee a mint spot. Once you apply, your X name and points show on the leaderboard.</p>
           </form></>}
@@ -148,9 +148,14 @@ export function Apply() {
           <div className="who">
             <div>
               <h1 className="who-name">{app.in ? "Your application is in" : `Your Ink Credit Score is ${app.total}`}</h1>
-              <p className="soft">{app.in ? <>@{app.h} is number {app.rank ?? "?"} of {app.of ?? "?"} with {app.standing?.total ?? app.total} points.{!closed && " Quests move you up."}</> : closed ? "Applications are closed." : app.signed ? "Now post to send your application." : "Add your wallet, then post to send your application."}</p>
+              <p className="soft">{app.in ? <>@{app.h} is number {app.rank ?? "?"} of {app.of ?? "?"} with {app.standing?.total ?? app.total} points.{!closed && " Quests move you up."}</> : closed ? "Applications are closed." : <><b className="tier">{stage(app.total).name}.</b> {stage(app.total).line}</>}</p>
             </div>
           </div>
+          {!app.in && !closed && <ol className="steps" aria-label="Your application">
+            <li className="done">Score</li>
+            <li className={app.wallet ? "done" : "now"} aria-current={app.wallet ? undefined : "step"}><a href="#wallet">Add wallet</a></li>
+            <li className={app.wallet ? "now" : ""} aria-current={app.wallet ? "step" : undefined}><a href="#post">Post to apply</a></li>
+          </ol>}
 
           {app.in && (
             <div className="next">
@@ -172,7 +177,7 @@ export function Apply() {
             <Part name="Past Ink posts" got={app.parts.past} max={MAX_PAST}>{app.past.length ? `${app.past.filter((p) => p.s === "ok").length} of ${app.past.length} count` : "Things you already posted about Ink"}</Part>
           </ul>
 
-          {!closed && (!app.signed || (address && address.toLowerCase() !== app.wallet)) && <div className="step">
+          {!closed && (!app.signed || (address && address.toLowerCase() !== app.wallet)) && <div className="step" id="wallet">
             <h2>{app.signed ? "Use a different wallet?" : "Add your Ink wallet"}</h2>
             {app.signed && <p className="soft">You signed with {short(app.wallet)}, but {short(address!)} is connected now.</p>}
             {!app.signed && <p className="soft">{app.wallet ? `${short(app.wallet)} is saved for the mint. ` : ""}{app.waiting ? `Sign with it to add ${app.waiting} ${app.waiting === 1 ? "point" : "points"}.` : "Signing is free, sends no transaction and proves the wallet is yours."}</p>}
@@ -207,7 +212,7 @@ export function Apply() {
           </details>}
 
           {!app.in && (
-            <div className="step">
+            <div className="step" id="post">
               <h2>Post to send your application</h2>
               {!closed && <><p className="soft">{app.code ? <>Someone else scanned @{app.h} too, so your post includes <span className="code">{app.code}</span> to prove it&apos;s you. Leave it in.</> : `Keep @${app.tag} in the post. It adds ${MAX.post} points.`}</p>
               <blockquote className="preview">{text}</blockquote>

@@ -31,11 +31,11 @@ export function Vision({ page, by }: { /** true on its own page */ page?: boolea
 
       <div className="v-row">
         <div><h3>When Ink grows, we grow</h3></div>
-        <p>Inkubator coins will launch through Hookit, Ink&apos;s community launchpad. Part of our fees will go into the projects that got here first: <b>QUOTRON, HOOKIT, SENTRY and WIRED</b>. The plan is to use them for community rewards, so every new experiment also backs the names Ink already loves.</p>
+        <p>Inkubator coins will launch through Hookit, Ink&apos;s community launchpad, so launches can also earn eligible Ink airdrop points. Part of our fees will go into the projects that got here first: <b>QUOTRON, HOOKIT, SENTRY and WIRED</b>. The plan is to use them for community rewards, so every new experiment also backs the names Ink already loves.</p>
       </div>
 
       <div className="v-row">
-        <div><h3>One card gets you in</h3><p className="soft">The Inkubator Card is a free mint for our earliest supporters, in different rarities and colors.</p></div>
+        <div><h3>The Crack Card gets you in</h3><p className="soft">A free mint for our earliest supporters, in different rarities and colors. Your Ink Credit Score is how you apply.</p></div>
         <div><p>Planned for holders:</p><ul className="v-hold">{HOLD.map((m) => <li key={m}>{m}</li>)}</ul><p className="fine">These are plans and can change. The card is free and isn&apos;t an investment.</p></div>
       </div>
 

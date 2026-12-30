@@ -1,5 +1,5 @@
 import "server-only";
-/* Draws the personal share image: one person's Inkubator Card with their X picture, score, title and cracks. */
+/* Draws the personal share image: one person's Crack Card with their X picture, score, title and cracks. */
 import { ImageResponse } from "next/og";
 import { CARD, cardSvg } from "./cracks";
 import { stage } from "./score";
@@ -50,7 +50,7 @@ export async function drawCard(s: Shared, k: 1 | 2) {
       <img alt="" src={svgUrl(night)} width={1200 * k} height={630 * k} style={{ position: "absolute", left: 0, top: 0 }} />
       <div style={{ position: "absolute", left: ((1200 - W) / 2) * k, top: 34 * k, width: CARD.w * z, height: CARD.h * z, display: "flex", transform: "rotate(-3deg)" }}>
         <img alt="" src={svgUrl(cardSvg(s.h, s.score))} width={648 * z} height={412 * z} style={{ position: "absolute", left: -4 * z, top: -4 * z }} />
-        <div style={{ position: "absolute", left: 44 * z, top: 38 * z, fontSize: 30 * z, lineHeight: 1, letterSpacing: -0.6 * z, fontFamily: head, fontWeight: 700 }}>Inkubator Card</div>
+        <div style={{ position: "absolute", left: 44 * z, top: 38 * z, fontSize: 30 * z, lineHeight: 1, letterSpacing: -0.6 * z, fontFamily: head, fontWeight: 700 }}>Crack Card</div>
         {s.since && <div style={{ position: "absolute", left: 128 * z, top: 101 * z, display: "flex", flexDirection: "column", fontSize: 16 * z, lineHeight: 1.3 }}><span>On X since</span><span style={{ fontFamily: head, fontWeight: 700 }}>{String(s.since)}</span></div>}
         <div style={{ position: "absolute", left: 40 * z, top: 172 * z, fontSize: 128 * z, lineHeight: 1, letterSpacing: -6 * z, fontFamily: head, fontWeight: 700 }}>{String(s.score)}</div>
         <div style={{ position: "absolute", left: 44 * z, top: 300 * z, fontSize: 22 * z, lineHeight: 1 }}>Ink Credit Score</div>

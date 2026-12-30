@@ -1,4 +1,4 @@
-/* What makes each Inkubator Card its own: gold cracks grown from the X handle (same handle, same cracks), a finish that
+/* What makes each Crack Card its own: gold cracks grown from the X handle (same handle, same cracks), a finish that
    follows the score, and a title from whatever scored best. Pure functions on a 640 by 404 card, shared by the page and
    the share image. */
 import { MAX, MAX_BOOST, MAX_PAST, STAGES, stage, type Parts } from "./score";

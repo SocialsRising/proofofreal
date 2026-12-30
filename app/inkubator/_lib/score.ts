@@ -78,10 +78,10 @@ export function tally(a: { x: XStats | null; ethos: number | null; ink: InkStats
 }
 
 export const STAGES = [
-  { min: 0, name: "Thin file" },
-  { min: 25, name: "Fair" },
-  { min: 45, name: "Good" },
-  { min: 65, name: "Great" },
-  { min: 85, name: "Exceptional" },
+  { min: 0, name: "Thin file", line: "Ink has barely heard of you. Let's fix that." },
+  { min: 25, name: "Fair", line: "Ink would lend you lunch money." },
+  { min: 45, name: "Good", line: "Ink would co-sign for you." },
+  { min: 65, name: "Great", line: "Ink picks up when you call." },
+  { min: 85, name: "Cracked", line: "No limit. The card can't contain you." },
 ];
 export const stage = (score: number) => [...STAGES].reverse().find((s) => score >= s.min) ?? STAGES[0];

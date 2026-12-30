@@ -4,7 +4,7 @@ import { cardSvg } from "./_lib/cracks";
 import { fonts, svgUrl } from "./_lib/draw";
 
 export const runtime = "nodejs";
-export const alt = "Inkubator, the experimental onchain hub of Ink. Get your Ink Credit Score and apply for the free Inkubator Card mint.";
+export const alt = "Inkubator, the experimental onchain hub of Ink. Get your Ink Credit Score and apply for the free Crack Card mint.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
