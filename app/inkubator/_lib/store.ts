@@ -10,6 +10,7 @@ import "server-only";
    inkb:w:<wallet>       the handle that applied with this main wallet (one wallet, one application)
    inkb:bw:<wallet>      the handle that claimed this boost wallet
    inkb:ref:<handle>     set of applicants with a locked spot who named this handle as their referrer
+   inkb:was:<hash>       when a withdrawn application first came in, kept 14 days, so leaving and coming back isn't a new one
    inkb:hs:<handle>      hash of recent scans of this handle, kept 5 days: spots two people claiming one account
    inkb:card:<handle>    the public card someone chose to share: handle, picture, score and title. Kept 30 days
    inkb:pid:<post id>    the handle that used this post
@@ -54,6 +55,7 @@ export const K = {
   wallet: (w: string) => `inkb:w:${w.toLowerCase()}`,
   boost: (w: string) => `inkb:bw:${/^0x/i.test(w) ? w.toLowerCase() : w}`,
   ref: (h: string) => `inkb:ref:${h.toLowerCase()}`,
+  was: (h: string) => `inkb:was:${sha(h.toLowerCase()).slice(0, 40)}`,
   scans: (h: string) => `inkb:hs:${h.toLowerCase()}`,
   card: (h: string) => `inkb:card:${h.toLowerCase()}`,
   post: (id: string) => `inkb:pid:${id}`,
@@ -62,12 +64,13 @@ export const K = {
   coin: "inkb:coin",
 };
 export const PENDING_TTL = 5 * 86_400;
+export const WAS_TTL = 14 * 86_400;
 export const SHARED_TTL = 30 * 86_400;
 export const LOGO_TTL = 2 * 86_400;
 
 /** Everything we keep about one applicant. */
 export type App = {
-  h: string; name: string; avatar: string; code: string; at: number; upd: number;
+  h: string; name: string; avatar: string; code: string; at: number; upd: number; /** when the application came in. Missing on ones from before December 31, 2026 */ joined?: number;
   /** sha256 of the key kept in the applicant's browser, which lets them update their application */
   kh: string;
   x: XStats; ethos: number | null;

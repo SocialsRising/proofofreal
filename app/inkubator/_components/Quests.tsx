@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import type { View } from "../_lib/apply";
 import { api, beacon } from "../_lib/client";
 import { LINKS, PATH, SITE, X_TAG, applyClosed } from "../_lib/config";
+import { bonusEnds, useBonus } from "./Bonus";
 import { Rarity } from "./Rarity";
-import { FRIEND_MAX, FRIEND_POINTS, FRIEND_SCORE, VISION, VISION_GUIDE, isFixed, timeLeft, type Board, type Quest, type Row } from "../_lib/quest";
+import { BONUS_POINTS, BONUS_POST, FRIEND_BONUS, FRIEND_MAX, FRIEND_POINTS, FRIEND_SCORE, VISION, VISION_GUIDE, isFixed, timeLeft, type Board, type Quest, type Row } from "../_lib/quest";
 
 type Props = { app: View | null; saved: { key: string; x: string } | null; onApp: (a: View) => void };
 
@@ -63,6 +64,18 @@ export function Quests({ app, saved, onApp }: Props) {
   useEffect(() => { setClosed(applyClosed()); load(total != null); }, [load, total]);
   const name = app ? `@${app.h}` : "", st = app?.standing, me = app?.in ? app.h.toLowerCase() : "";
   const top = b?.top.slice(0, all ? 50 : 10) ?? [], daily = b?.quests.filter((q) => !isFixed(q.id)) ?? [];
+  const bonus = useBonus()?.phase, live = bonus === "live";
+  const friends = !closed && <li className={`qc ${live ? "hot" : ""}`} id="friends">
+    <Points n={String(live ? FRIEND_BONUS : FRIEND_POINTS)} top={live ? "2x bonus" : ""} end="per friend" />
+    <div className="qc-in">
+      <h3>{live ? "Bring strong friends for double points" : "Bring strong friends"}</h3>
+      {live && <p><b>Each friend who applies before {bonusEnds()} is worth {FRIEND_BONUS} points instead of {FRIEND_POINTS}.</b></p>}
+      {bonus === "soon" && <p className="soon"><b>Double points are coming.</b> For 48 hours, each friend who applies will be worth {FRIEND_BONUS} points. Watch <a href={LINKS.x} target="_blank" rel="noopener noreferrer">@{X_TAG}</a> for the start.</p>}
+      <p>Ask them to type your X name{app && <>, <b className="name">@{app.h}</b>,</>} under &quot;Who referred you?&quot; when they apply.</p>
+      <p className="soft">A friend counts when their Ink Credit Score is {FRIEND_SCORE} or more. Up to {FRIEND_MAX} friends{live && `, so up to ${FRIEND_MAX * FRIEND_BONUS} points`}.</p>
+      {app && <div className="step-row"><button type="button" className="btn line small" onClick={() => { navigator.clipboard.writeText(name).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }, () => window.prompt("Copy your X name", name)); }}>{copied ? "Copied" : "Copy my X name"}</button>{st && <span className="fine">{app.invited} applied, {st.friendCount} {st.friendCount === 1 ? "counts" : "count"}{!!st.bonusCount && `, ${st.bonusCount} at double points`}</span>}</div>}
+    </div>
+  </li>;
   const props = { app, saved, onApp, onDone: () => load(true) };
   return (
     <section id="quests">
@@ -72,18 +85,13 @@ export function Quests({ app, saved, onApp }: Props) {
         <div>
           {!app?.in && !closed && <p className="notice">Quests count once your application is in. <a href="#apply">{app ? "Finish applying" : "Get your score"}</a></p>}
           <ul className="quests">
-            {b?.quests.filter((q) => isFixed(q.id)).sort((a) => (a.id === VISION.id ? -1 : 1)).map((q) => <Item key={q.id} q={q} {...props} />)}
+            {b?.quests.filter((q) => q.id === VISION.id).map((q) => <Item key={q.id} q={q} {...props} />)}
+            {live && friends}
+            {b?.quests.filter((q) => isFixed(q.id) && q.id !== VISION.id).map((q) => <Item key={q.id} q={q} {...props} />)}
+            {b && !BONUS_POST && !closed && <li className="qc wait"><Points n={String(BONUS_POINTS)} end="points" /><div className="qc-in"><h3>Like, comment and repost the bonus post</h3><p className="soft">Opens when we post about double friend points on <a href={LINKS.x} target="_blank" rel="noopener noreferrer">@{X_TAG}</a>.</p><p><b className="tag">Opens soon</b></p></div></li>}
             {daily.map((q) => <Item key={q.id} q={q} {...props} />)}
             {b && !daily.length && <li className="qc"><Points n="?" end="points" /><div className="qc-in"><h3>Daily quests</h3><p className="soft">A new one drops here every day, each with its own theme. <a href={LINKS.x} target="_blank" rel="noopener noreferrer">Follow @{X_TAG}</a> to catch them early.</p></div></li>}
-            {!closed && <li className="qc">
-              <Points n={`${FRIEND_POINTS}`} end="per friend" />
-              <div className="qc-in">
-              <h3>Bring strong friends</h3>
-              <p>Ask them to type your X name{app && <>, <b className="name">@{app.h}</b>,</>} under &quot;Who referred you?&quot; when they apply.</p>
-              <p className="soft">A friend counts when their Ink Credit Score is {FRIEND_SCORE} or more. Up to {FRIEND_MAX * FRIEND_POINTS} points.</p>
-              {app && <div className="step-row"><button type="button" className="btn line small" onClick={() => { navigator.clipboard.writeText(name).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }, () => window.prompt("Copy your X name", name)); }}>{copied ? "Copied" : "Copy my X name"}</button>{st && <span className="fine">{app.invited} applied, {st.friendCount} {st.friendCount === 1 ? "counts" : "count"}</span>}</div>}
-              </div>
-            </li>}
+            {!live && friends}
           </ul>
         </div>
         <div className="panel board">

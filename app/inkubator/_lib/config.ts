@@ -18,6 +18,15 @@ export const APPLY_CLOSES = Date.UTC(2027, 0, 4, 0);
 export const CLOSES_TEXT = "Sunday, January 3 at 4 PM PST";
 export const applyClosed = (now = Date.now()) => now >= APPLY_CLOSES;
 
+/** The tweet that announces double friend points. Put its id here (the number at the end of its link): the bonus quest opens
+    and the 48 hours count from the moment the tweet went up. Empty shows both as coming soon. */
+export const BONUS_TWEET = process.env.NEXT_PUBLIC_INKUBATOR_BONUS_TWEET || "";
+export const BONUS_HOURS = 48;
+/** An X post id holds the time it was made. 0 until the tweet is set. */
+export const BONUS_START = /^\d{15,20}$/.test(BONUS_TWEET) ? Math.floor(Number(BONUS_TWEET) / 4_194_304) + 1_288_834_974_657 : 0;
+export const BONUS_END = BONUS_START ? Math.min(BONUS_START + BONUS_HOURS * 3_600_000, APPLY_CLOSES) : 0;
+export const inBonus = (t: number) => t >= BONUS_START && t < BONUS_END;
+
 const day = (d: number) => Date.UTC(2027, 0, d, 8); // midnight Pacific, counted from January 1
 /** Crack Cards in total. */
 export const SUPPLY = 888;

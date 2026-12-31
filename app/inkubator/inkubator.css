@@ -548,3 +548,31 @@ body:has(.inkb) { background: #000; }
 @media (max-width: 640px) { .inkb .pair.three { grid-template-columns: minmax(0, 1fr); } }
 .inkb details.step::details-content { width: 100%; }
 @media (max-width: 900px) { .inkb .pass:not(.scanned) .pass-card { padding-top: 34px; } }
+
+/* double friend points */
+.inkb .bonus { display: flex; align-items: center; gap: 6px 20px; margin: 0 calc(50% - 50vw); padding: 12px max(24px, calc(50vw - 556px)) 22px; background: var(--yolk); color: #180a30; text-decoration: none; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 4px), 93% calc(100% - 11px), 86% calc(100% - 2px), 77% calc(100% - 10px), 69% calc(100% - 3px), 60% calc(100% - 12px), 51% calc(100% - 2px), 42% calc(100% - 10px), 33% calc(100% - 3px), 24% calc(100% - 11px), 15% calc(100% - 1px), 7% calc(100% - 9px), 0 calc(100% - 3px)); }
+.inkb .bonus:hover { background: #ffc04a; }
+.inkb .bonus:focus-visible { outline: 3px solid #180a30; outline-offset: -5px; }
+.inkb .bonus-x { font-family: var(--f-display); font-weight: 700; font-size: 2.3rem; line-height: 1; letter-spacing: -.05em; }
+.inkb .bonus-say { display: grid; line-height: 1.35; margin-right: auto; }
+.inkb .bonus-say > b { font-family: var(--f-display); font-size: 1.05rem; letter-spacing: -.02em; }
+.inkb .bonus-t { font-family: var(--f-display); font-weight: 700; font-size: 1.7rem; letter-spacing: -.04em; white-space: nowrap; }
+.inkb .bonus.soon { background: #2a1257; color: var(--text); }
+.inkb .bonus.soon:hover { background: #361a6d; }
+.inkb .bonus.soon .bonus-x { color: var(--yolk); }
+.inkb .bonus.soon:focus-visible { outline-color: var(--yolk); }
+.inkb .qc.hot { background: var(--yolk); color: #180a30; --soft: #4a3208; }
+.inkb .qc.hot :is(.qc-pts b, .name) { color: #180a30; }
+.inkb .qc.hot .name { text-decoration: underline; text-underline-offset: 3px; }
+.inkb .qc.hot .btn.line { border-color: #180a30; color: #180a30; }
+.inkb .qc.hot .btn.line:hover { background: #180a30; color: #fff; }
+.inkb .qc.wait { background: none; box-shadow: inset 0 0 0 2px var(--line); }
+.inkb .qc .tag { color: var(--yolk); }
+.inkb #friends { scroll-margin-top: 8px; }
+@media (max-width: 640px) {
+  .inkb .bonus { flex-wrap: wrap; padding: 10px 16px 20px; gap: 4px 14px; }
+  .inkb .bonus-x { font-size: 1.9rem; }
+  .inkb .bonus-say { flex: 1; min-width: 0; font-size: .92rem; }
+  .inkb .bonus-say > b { font-size: .95rem; }
+  .inkb .bonus-t { font-size: 1.3rem; width: 100%; padding-left: 58px; }
+}

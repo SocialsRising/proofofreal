@@ -8,7 +8,7 @@ import { holdings, ink, inkStats, trades } from "./ink";
 import { MESSAGE_MINUTES, walletMessage } from "./message";
 import type { Standing } from "./quest";
 import { BOOSTS, tally, type Boost, type BoostKey } from "./score";
-import { K, PENDING_TTL, kv, kvMany, release, sha, take, type App, type Cmd } from "./store";
+import { K, PENDING_TTL, WAS_TTL, kv, kvMany, release, sha, take, type App, type Cmd } from "./store";
 import { ethos, profile, type Profile } from "./x";
 
 const ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -126,6 +126,7 @@ export async function commit(a: App): Promise<{ first: boolean } | { error: stri
   }
   rescore(a);
   const raw = await kv<string | null>("HGET", K.apps, h), old = raw ? (JSON.parse(raw) as App) : null;
+  a.joined = old ? old.joined ?? old.at : Number(await kv<string | null>("GET", K.was(h))) || Date.now();
   if (old) {
     a.at = old.at;
     if (old.w && old.w !== a.w) await release(K.wallet(old.w), h);
@@ -140,6 +141,7 @@ export async function commit(a: App): Promise<{ first: boolean } | { error: stri
 export async function withdraw(a: App) {
   const h = a.h.toLowerCase(), mine = (await kv<string[]>("HGETALL", K.claims(h))).filter((_, i) => i % 2 === 0);
   await kvMany([["DEL", K.claims(h)], ...mine.map((q): Cmd => ["HDEL", K.reviews, `${h}|${q}`]), ["HDEL", K.apps, h], ["ZREM", K.board, h], ["HDEL", K.scans(h), a.kh], ["DEL", K.card(h)], ...(a.ref ? [["SREM", K.ref(a.ref), h]] : [])]);
+  await kv("SET", K.was(h), a.joined ?? a.at, "EX", WAS_TTL);
   if (a.w) await release(K.wallet(a.w), h);
   for (const b of BOOSTS) { const x = a.boosts[b.key]; if (x?.s === "ok") await release(K.boost(x.w), h); }
   await placeAll([a.ref]);
