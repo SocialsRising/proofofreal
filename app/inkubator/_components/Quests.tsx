@@ -6,7 +6,7 @@ import { api, beacon } from "../_lib/client";
 import { LINKS, PATH, SITE, X_TAG, applyClosed } from "../_lib/config";
 import { bonusEnds, useBonus } from "./Bonus";
 import { Rarity } from "./Rarity";
-import { BONUS_POINTS, BONUS_POST, FRIEND_BONUS, FRIEND_MAX, FRIEND_POINTS, FRIEND_SCORE, VISION, VISION_GUIDE, isFixed, timeLeft, type Board, type Quest, type Row } from "../_lib/quest";
+import { FRIEND_BONUS, FRIEND_MAX, FRIEND_POINTS, FRIEND_SCORE, VISION, VISION_GUIDE, isFixed, timeLeft, type Board, type Quest, type Row } from "../_lib/quest";
 
 type Props = { app: View | null; saved: { key: string; x: string } | null; onApp: (a: View) => void };
 
@@ -88,7 +88,6 @@ export function Quests({ app, saved, onApp }: Props) {
             {b?.quests.filter((q) => q.id === VISION.id).map((q) => <Item key={q.id} q={q} {...props} />)}
             {live && friends}
             {b?.quests.filter((q) => isFixed(q.id) && q.id !== VISION.id).map((q) => <Item key={q.id} q={q} {...props} />)}
-            {b && !BONUS_POST && !closed && <li className="qc wait"><Points n={String(BONUS_POINTS)} end="points" /><div className="qc-in"><h3>Like, comment and repost the bonus post</h3><p className="soft">Opens when we post about double friend points on <a href={LINKS.x} target="_blank" rel="noopener noreferrer">@{X_TAG}</a>.</p><p><b className="tag">Opens soon</b></p></div></li>}
             {daily.map((q) => <Item key={q.id} q={q} {...props} />)}
             {b && !daily.length && <li className="qc"><Points n="?" end="points" /><div className="qc-in"><h3>Daily quests</h3><p className="soft">A new one drops here every day, each with its own theme. <a href={LINKS.x} target="_blank" rel="noopener noreferrer">Follow @{X_TAG}</a> to catch them early.</p></div></li>}
             {!live && friends}

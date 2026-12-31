@@ -34,8 +34,17 @@ export async function recount(): Promise<{ apps: Map<string, App>; at: Map<strin
   await kvMany(names.map((h): Cmd => ["ZADD", K.board, boardScore(at.get(h)!.total, Math.floor(apps.get(h)!.at / 1000)), h]));
   return { apps, at };
 }
+/** When a points rule changes, everyone gets recounted once, the first time the board is read. Give a new rule a new name. */
+const RULES = "inkb:rules:friends40";
+let settled = false;
+async function recountOnce() {
+  if (settled) return;
+  if ((await kv<string | null>("SET", RULES, "1", "NX")) === "OK") try { await recount(); } catch (e) { await kv("DEL", RULES); throw e; }
+  settled = true;
+}
 /** What anyone can see: open quests, and the top applicants by X name, picture and points. No wallets, no answers. */
 export async function board(size = 50): Promise<Board> {
+  await recountOnce();
   const [flat, of] = (await kvMany([["ZREVRANGE", K.board, 0, size - 1, "WITHSCORES"], ["ZCARD", K.board]])) as [string[], number];
   const names = flat.filter((_, i) => i % 2 === 0);
   const [list, raw] = await Promise.all([quests(), names.length ? kv<(string | null)[]>("HMGET", K.apps, ...names) : []]);

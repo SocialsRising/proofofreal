@@ -9,7 +9,7 @@ const display = Unbounded({ subsets: ["latin"], weight: ["600", "700"], variable
 const body = Onest({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--f-body", display: "swap" });
 
 const TITLE = "Inkubator, the experimental onchain hub of Ink";
-const DESC = "Get your Ink Credit Score and apply for the free Crack Card mint before Sunday at 4 PM PST.";
+const DESC = "Get your Ink Credit Score and apply for the free Crack Card mint before Tuesday, January 5 at 9 AM PST.";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE), title: TITLE, description: DESC, alternates: { canonical: PATH },
   icons: { icon: [{ url: "/inkubator/icon.svg", type: "image/svg+xml" }] },

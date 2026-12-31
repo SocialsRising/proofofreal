@@ -1,12 +1,12 @@
 "use client";
 /* The 48 hours when friends count double: a strip at the top of the page, and the state the friends quest reads.
-   It starts with the tweet in config.ts and goes away by itself. */
+   The times are in config.ts, and it goes away by itself. */
 import { useEffect, useState } from "react";
 import { BONUS_END, BONUS_HOURS, BONUS_START, applyClosed } from "../_lib/config";
 import { FRIEND_BONUS, FRIEND_SCORE } from "../_lib/quest";
 
 export type Phase = "soon" | "live" | "off";
-export const bonusPhase = (now: number): Phase => (applyClosed(now) ? "off" : !BONUS_START || now < BONUS_START ? "soon" : now < BONUS_END ? "live" : "off");
+export const bonusPhase = (now: number): Phase => (applyClosed(now) ? "off" : now < BONUS_START ? "soon" : now < BONUS_END ? "live" : "off");
 /** Null until the browser knows the time, so the saved page never shows an old state. */
 export function useBonus() {
   const [now, setNow] = useState<number | null>(null);

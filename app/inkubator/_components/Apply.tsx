@@ -110,7 +110,7 @@ export function Apply() {
   const mine = app && !app.code ? `${SITE}${PATH}/card/${app.h}/${app.total}${color === "violet" ? "" : `-${color}`}` : `${SITE}${PATH}`;
   const oops = (at: string) => err?.at === at && <p className="err" role="alert">{err.m}</p>;
 
-  const text = app ? `My Ink Credit Score is ${app.total} 🐙\n\nI'm applying for the Crack Card free mint by @${X_TAG} on $INK\n\nApply before Sunday 4 PM PST below ⏱️\n${SITE}${PATH}${app.code ? `\n\n${app.code}` : ""}` : "";
+  const text = app ? `My Ink Credit Score is ${app.total} 🐙\n\nI'm applying for the Crack Card free mint by @${X_TAG} on $INK\n\nApply before Tuesday 9 AM PST below ⏱️\n${SITE}${PATH}${app.code ? `\n\n${app.code}` : ""}` : "";
   const changed = app ? BOOSTS.filter((b) => (boost[b.key] ?? "").trim() !== (app.boosts[b.key]?.w ?? "")).length > 0 || ref.trim().replace(/^@/, "") !== app.ref : false;
 
   const tradeFields = (at: string) => BOOSTS.map((b) => { const got = app?.boosts[b.key], same = got && got.w === (boost[b.key] ?? "").trim(); return (

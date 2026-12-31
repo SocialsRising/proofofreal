@@ -13,18 +13,17 @@ export const LINKS = {
 
 /** Coin launches: the form, the coin list and the routes behind them. Set to "on" to open them. */
 export const LAUNCH_OPEN = process.env.NEXT_PUBLIC_INKUBATOR_LAUNCH === "on";
-/** Applications stop here: Sunday, January 3, 2027 at 4 PM Pacific. */
-export const APPLY_CLOSES = Date.UTC(2027, 0, 4, 0);
-export const CLOSES_TEXT = "Sunday, January 3 at 4 PM PST";
+/** Applications stop here: Tuesday, January 5, 2027 at 9 AM Pacific. */
+export const APPLY_CLOSES = Date.UTC(2027, 0, 5, 17);
+export const CLOSES_TEXT = "Tuesday, January 5 at 9 AM PST";
 export const applyClosed = (now = Date.now()) => now >= APPLY_CLOSES;
 
-/** The tweet that announces double friend points. Put its id here (the number at the end of its link): the bonus quest opens
-    and the 48 hours count from the moment the tweet went up. Empty shows both as coming soon. */
-export const BONUS_TWEET = process.env.NEXT_PUBLIC_INKUBATOR_BONUS_TWEET || "";
+/** The tweet that announces double friend points. The quests about it use its id. */
+export const BONUS_TWEET = "2138702919914705336";
 export const BONUS_HOURS = 48;
-/** An X post id holds the time it was made. 0 until the tweet is set. */
-export const BONUS_START = /^\d{15,20}$/.test(BONUS_TWEET) ? Math.floor(Number(BONUS_TWEET) / 4_194_304) + 1_288_834_974_657 : 0;
-export const BONUS_END = BONUS_START ? Math.min(BONUS_START + BONUS_HOURS * 3_600_000, APPLY_CLOSES) : 0;
+/** Friends who apply in the 48 hours from here count double. Tests can move it. */
+export const BONUS_START = Number(process.env.NEXT_PUBLIC_INKUBATOR_BONUS_START) || Date.UTC(2026, 11, 31, 18, 35);
+export const BONUS_END = Math.min(BONUS_START + BONUS_HOURS * 3_600_000, APPLY_CLOSES);
 export const inBonus = (t: number) => t >= BONUS_START && t < BONUS_END;
 
 const day = (d: number) => Date.UTC(2027, 0, d, 8); // midnight Pacific, counted from January 1
@@ -32,9 +31,9 @@ const day = (d: number) => Date.UTC(2027, 0, d, 8); // midnight Pacific, counted
 export const SUPPLY = 888;
 export const MINT_TEXT = "the week of January 4";
 export const WEEK: { key: string; day: string; when: string; from: number; to: number; title: string; text: string }[] = [
-  { key: "apply", day: "Jan 3", when: "Until Sunday, Jan 3 at 4 PM PST", from: day(-1), to: APPLY_CLOSES, title: "Apply and climb", text: "Get your score, send your application and do quests to rank higher." },
-  { key: "mint", day: "Jan 4", when: "The week of January 4", from: day(4), to: day(9), title: "Free mint on OpenSea", text: `Picked wallets mint their Crack Card for free. There are ${SUPPLY} in total.` },
-  { key: "play", day: "Then", when: "After the mint", from: day(9), to: day(40), title: "Reveal, games and launches", text: "Card art first, then new experiments. Dates go out on X and Discord." },
+  { key: "apply", day: "Jan 5", when: "Until Tuesday, Jan 5 at 9 AM PST", from: day(-1), to: APPLY_CLOSES, title: "Apply and climb", text: "Get your score, send your application and do quests to rank higher." },
+  { key: "mint", day: "Then", when: "The week of January 4", from: APPLY_CLOSES, to: day(9), title: "Free mint on OpenSea", text: `Picked wallets mint their Crack Card for free. There are ${SUPPLY} in total.` },
+  { key: "play", day: "Later", when: "After the mint", from: day(9), to: day(40), title: "Reveal, games and launches", text: "Card art first, then new experiments. Dates go out on X and Discord." },
 ];
 
 type Addr = `0x${string}`;

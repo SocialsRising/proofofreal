@@ -1,6 +1,6 @@
 /* Quests and leaderboard points. Pure, shared by the page, the API and tests.
    Leaderboard points = Ink Credit Score + quest points + points for friends who applied. */
-import { APPLY_CLOSES, BONUS_START, BONUS_TWEET, X_TAG } from "./config";
+import { APPLY_CLOSES, BONUS_TWEET, X_TAG } from "./config";
 
 /** "comment" is checked by us straight away. "post" waits for the team, who give it 0 to `points`. */
 export type QuestKind = "comment" | "post";
@@ -13,16 +13,16 @@ export type Row = { h: string; avatar: string; pts: number };
 export type Board = { quests: Quest[]; top: Row[]; of: number };
 
 /** A friend counts once their application is in and their Ink Credit Score reaches FRIEND_SCORE. */
-export const FRIEND_SCORE = 50, FRIEND_POINTS = 5, FRIEND_BONUS = 10, FRIEND_MAX = 4;
+export const FRIEND_SCORE = 40, FRIEND_POINTS = 5, FRIEND_BONUS = 10, FRIEND_MAX = 4;
 /** The two quests that are always there. The team adds the rest from its own page. */
 export const VISION: Quest = { id: "vision", title: "Share the vision", text: "Post about where Inkubator is going and the free mint, in your own words. Our team reads every one. Copied posts earn nothing.", kind: "post", points: 100, url: "", at: Date.UTC(2026, 11, 30, 8), ends: APPLY_CLOSES };
 /** The launch post. Counts comments from the moment it went up. We can check the comment, not the like or the repost. */
 export const LAUNCH_POST: Quest = { id: "launch-post", title: "Like, comment and repost", text: "Like and repost our launch post, leave a comment on it, then paste the link to your comment.", kind: "comment", points: 20, url: "https://x.com/socialsrising/status/2138346973430476923", at: 1798656621688, ends: APPLY_CLOSES };
-/** The tweet about double friend points. Null until its id is in config.ts. */
+/** The tweet about double friend points, from the moment it went up. */
 export const BONUS_POINTS = 10;
-export const BONUS_POST: Quest | null = BONUS_START ? { id: "bonus-post", title: "Like, comment and repost the bonus post", text: "Like and repost our post about double friend points, leave a comment on it, then paste the link to your comment.", kind: "comment", points: BONUS_POINTS, url: `https://x.com/${X_TAG}/status/${BONUS_TWEET}`, at: BONUS_START, ends: APPLY_CLOSES } : null;
+export const BONUS_POST: Quest = { id: "bonus-post", title: "Like, comment and repost the bonus post", text: "Like and repost our post about double friend points, leave a comment on it, then paste the link to your comment.", kind: "comment", points: BONUS_POINTS, url: `https://x.com/${X_TAG}/status/${BONUS_TWEET}`, at: 1798741485000, ends: APPLY_CLOSES };
 /** Every built-in quest that's open to hand in. */
-export const FIXED: Quest[] = [...(BONUS_POST ? [BONUS_POST] : []), LAUNCH_POST, VISION];
+export const FIXED: Quest[] = [BONUS_POST, LAUNCH_POST, VISION];
 export const isFixed = (id: string) => FIXED.some((q) => q.id === id);
 
 /** What a vision post can earn. */
