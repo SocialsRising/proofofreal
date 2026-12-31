@@ -1,10 +1,10 @@
 /* Quests and leaderboard points. Pure, shared by the page, the API and tests.
    Leaderboard points = Ink Credit Score + quest points + points for friends who applied. */
-import { APPLY_CLOSES, BONUS_TWEET, X_TAG } from "./config";
+import { APPLY_CLOSES, BONUS_TWEET, PATH, SITE, X_TAG } from "./config";
 
-/** "comment" is checked by us straight away. "post" waits for the team, who give it 0 to `points`. */
-export type QuestKind = "comment" | "post";
-export type Quest = { id: string; title: string; text: string; kind: QuestKind; /** the most it can earn */ points: number; /** the post to comment on, or an optional link */ url: string; at: number; ends: number };
+/** "comment" and "quote" are checked by us straight away. "post" waits for the team, who give it 0 to `points`. */
+export type QuestKind = "comment" | "quote" | "post";
+export type Quest = { id: string; title: string; text: string; kind: QuestKind; /** the most it can earn */ points: number; /** the post to comment on or quote, or an optional link */ url: string; at: number; ends: number };
 export type Claim = { s: "ok" | "wait" | "no"; pts: number; url: string; at: number };
 /** A post waiting for the team. */
 export type Review = { h: string; q: string; title: string; max: number; url: string; text: string; at: number; score: number };
@@ -21,8 +21,11 @@ export const LAUNCH_POST: Quest = { id: "launch-post", title: "Like, comment and
 /** The tweet about double friend points, from the moment it went up. */
 export const BONUS_POINTS = 10;
 export const BONUS_POST: Quest = { id: "bonus-post", title: "Like, comment and repost the bonus post", text: "Like and repost our post about double friend points, leave a comment on it, then paste the link to your comment.", kind: "comment", points: BONUS_POINTS, url: `https://x.com/${X_TAG}/status/${BONUS_TWEET}`, at: 1798741485000, ends: APPLY_CLOSES };
+/** A quote of the same tweet that asks people to type this person's X name when they apply. */
+export const QUOTE_POST: Quest = { id: "quote-post", title: "Invite friends with a quote post", text: "Quote our post about double friend points and ask people to type your X name when they apply for the free mint. Then paste the link to your post.", kind: "quote", points: 25, url: BONUS_POST.url, at: BONUS_POST.at, ends: APPLY_CLOSES };
+export const inviteText = (h: string) => `Apply for the Crack Card free mint by @${X_TAG} on $INK and type my X name, @${h}, under "Who referred you?"\n\n${SITE}${PATH}\n\n${QUOTE_POST.url}`;
 /** Every built-in quest that's open to hand in. */
-export const FIXED: Quest[] = [BONUS_POST, LAUNCH_POST, VISION];
+export const FIXED: Quest[] = [QUOTE_POST, BONUS_POST, LAUNCH_POST, VISION];
 export const isFixed = (id: string) => FIXED.some((q) => q.id === id);
 
 /** What a vision post can earn. */
@@ -37,11 +40,16 @@ export function standing(score: number, claims: Record<string, Claim>, friends: 
   const pts = friendPoints(friends, bonus);
   return { score, quests, friends: pts, friendCount: friends, bonusCount: bonus, total: score + quests + pts, claims };
 }
-export type Found = { author: string; text: string; /** posts this one answers or quotes, null if the lookup didn't say */ to: string[] | null };
+export type Found = { author: string; text: string; /** posts this one answers or quotes, null if the lookup didn't say */ to: string[] | null; quotes?: string[] | null };
 /** Why this post can't be used for the quest, or null if it can. */
 export function checkQuest(q: Quest, target: string | null, p: Found, handle: string, made: number): string | null {
   if (p.author.toLowerCase() !== handle.toLowerCase()) return `That post is by @${p.author.slice(0, 15)}. Use one from @${handle}.`;
   if (made < q.at - 60_000) return "That post is older than this quest. Make a new one.";
+  if (q.kind === "quote") {
+    if (target && p.quotes && !p.quotes.includes(target)) return "That post doesn't quote our post. Use the button above to write one, then paste its link.";
+    return new RegExp(`(^|[^A-Za-z0-9_])${handle}(?![A-Za-z0-9_])`, "i").test(p.text) ? null : `Your post needs your X name in it, @${handle}, so people know what to type. Make a new one with it.`;
+  }
+  if (q.id === BONUS_POST.id && target && p.quotes?.includes(target)) return `That's a quote post. Send it in the quote quest for ${QUOTE_POST.points} points, and paste a link to your comment here.`;
   if (q.kind === "comment") return target && p.to && !p.to.includes(target) ? "That isn't a comment on the quest post. Comment on it, then paste the link to your comment." : null;
   return new RegExp(`(^|[^A-Za-z0-9_])@${X_TAG}(?![A-Za-z0-9_])|inkubator`, "i").test(p.text) ? null : `Tag @${X_TAG} or mention Inkubator in your post, then try again.`;
 }

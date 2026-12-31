@@ -6,7 +6,7 @@ import { api, beacon } from "../_lib/client";
 import { LINKS, PATH, SITE, X_TAG, applyClosed } from "../_lib/config";
 import { bonusEnds, useBonus } from "./Bonus";
 import { Rarity } from "./Rarity";
-import { FRIEND_BONUS, FRIEND_MAX, FRIEND_POINTS, FRIEND_SCORE, VISION, VISION_GUIDE, isFixed, timeLeft, type Board, type Quest, type Row } from "../_lib/quest";
+import { FRIEND_BONUS, FRIEND_MAX, FRIEND_POINTS, FRIEND_SCORE, VISION, VISION_GUIDE, inviteText, isFixed, timeLeft, type Board, type Quest, type Row } from "../_lib/quest";
 
 type Props = { app: View | null; saved: { key: string; x: string } | null; onApp: (a: View) => void };
 
@@ -14,8 +14,11 @@ const Points = ({ n, top, end }: { n: string; top?: string; end: string }) => <p
 
 function Item({ q, app, saved, onApp, onDone }: Props & { q: Quest; onDone: () => void }) {
   const [url, setUrl] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
-  const mine = app?.standing?.claims[q.id], ready = !!app?.in;
-  const start = q.kind === "comment" ? q.url : `https://x.com/intent/post?text=${encodeURIComponent(`\n\n@${X_TAG}\n${SITE}${PATH}${q.id === VISION.id ? "/vision" : ""}${app ? `?ref=${app.h}` : ""}`)}`;
+  const mine = app?.standing?.claims[q.id], ready = !!app?.in, quote = q.kind === "quote", link = q.kind === "comment" ? "Link to your comment" : "Link to your post";
+  const start = quote ? (app ? `https://x.com/intent/post?text=${encodeURIComponent(inviteText(app.h))}` : q.url) : q.kind === "comment" ? q.url : `https://x.com/intent/post?text=${encodeURIComponent(`\n\n@${X_TAG}\n${SITE}${PATH}${q.id === VISION.id ? "/vision" : ""}${app ? `?ref=${app.h}` : ""}`)}`;
+  // Our own posts get X's like, reply and repost windows. The team's daily quests just open the post.
+  const tweet = q.kind === "comment" && isFixed(q.id) ? q.url.split("/").pop() : null;
+  const acts = tweet ? [["Like", `https://x.com/intent/like?tweet_id=${tweet}`], ["Reply", `https://x.com/intent/post?in_reply_to=${tweet}`], ["Repost", `https://x.com/intent/retweet?tweet_id=${tweet}`]] : null;
   async function send() {
     setBusy(true); setErr("");
     try { onApp((await api<{ app: View }>("quests", { ...saved, id: q.id, url })).app); setUrl(""); onDone(); } catch (e) { setErr((e as Error).message); }
@@ -31,12 +34,13 @@ function Item({ q, app, saved, onApp, onDone }: Props & { q: Quest; onDone: () =
       {mine?.s === "wait" && <p className="fine good">Your post is with our team. Points show up here after we read it.</p>}
       {mine?.s === "no" && <p className="fine warn">Your last post didn&apos;t earn points. You can send another one.</p>}
       {mine?.s !== "ok" && <div className="step-row">
-        <a className={`btn ${q.id === VISION.id ? "gold" : "line"} small`} href={start} target="_blank" rel="noopener noreferrer" onClick={() => { if (q.id === VISION.id) beacon("vision_share"); }}>{q.kind === "comment" ? "Open the post" : "Write my post"}</a>
+        {acts ? acts.map(([name, to]) => <a key={name} className="btn line small" href={to} target="_blank" rel="noopener noreferrer" aria-label={`${name} the post on X`}>{name}</a>) :
+          <a className={`btn ${q.id === VISION.id ? "gold" : "line"} small`} href={start} target="_blank" rel="noopener noreferrer" onClick={() => { if (q.id === VISION.id) beacon("vision_share"); }}>{q.kind === "comment" || (quote && !app) ? "Open the post" : quote ? "Write my quote post" : "Write my post"}</a>}
         {q.kind === "post" && q.url && <a className="btn text small" href={q.url} target="_blank" rel="noopener noreferrer">See the post</a>}
         <span className="fine">{timeLeft(q.ends)}</span>
       </div>}
       {ready && mine?.s !== "ok" && <form className="scan-row" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={q.kind === "comment" ? "Link to your comment" : "Link to your post"} aria-label={`${q.kind === "comment" ? "Link to your comment" : "Link to your post"} for ${q.title}`} autoComplete="off" inputMode="url" />
+        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={link} aria-label={`${link} for ${q.title}`} autoComplete="off" inputMode="url" />
         <button className="btn main small" disabled={!url.trim() || busy}>{busy ? "Checking…" : mine?.s === "wait" ? "Replace" : "Send"}</button>
       </form>}
       {err && <p className="err" role="alert">{err}</p>}

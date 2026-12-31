@@ -44,17 +44,17 @@ export function postId(raw: string) {
 /** When X made this post id. Built into the id, so it can't be faked by a lookup service. */
 export const postTime = (id: string) => Number(BigInt(id) >> BigInt(22)) + 1288834974657;
 
-export type Post = { author: string; text: string; who: Profile | null; /** posts this one answers or quotes, null if neither lookup said */ to: string[] | null };
+export type Post = { author: string; text: string; who: Profile | null; /** posts this one answers or quotes, null if neither lookup said */ to: string[] | null; /** only the ones it quotes */ quotes: string[] | null };
 /** A public post, with its author's profile when the lookup includes it. */
 export async function post(id: string): Promise<Post | null> {
   const [fx, vx] = await Promise.all([get(`https://api.fxtwitter.com/status/${id}`), get(`https://api.vxtwitter.com/i/status/${id}`)]);
   const t = fx.j?.tweet as { id?: string; author?: Record<string, unknown>; text?: string; raw_text?: { text?: string }; replying_to_status?: unknown; quote?: { id?: unknown } } | undefined, v = vx.j;
   const f = t && (t.id == null || String(t.id) === id) ? fromFx(t.author) : null;
   const vOk = typeof v?.user_screen_name === "string" && (v.tweetID == null || String(v.tweetID) === id) ? String(v.user_screen_name) : "";
-  const sameV = vOk && (!f || vOk.toLowerCase() === f.handle.toLowerCase()), said = [...(f && "replying_to_status" in t! ? [t!.replying_to_status, t!.quote?.id] : []), ...(sameV && "replyingToID" in v! ? [v!.replyingToID, postId(String(v!.qrtURL ?? ""))] : [])];
-  const to = said.length ? said.filter(Boolean).map(String) : null;
-  if (f) return { author: f.handle, who: f, to, text: `${t!.text ?? ""}\n${t!.raw_text?.text ?? ""}${vOk.toLowerCase() === f.handle.toLowerCase() ? `\n${String(v!.text ?? "")}` : ""}` };
-  return vOk ? { author: vOk, who: null, to, text: String(v!.text ?? "") } : null;
+  const sameV = vOk && (!f || vOk.toLowerCase() === f.handle.toLowerCase()), fxOk = !!f && "replying_to_status" in t!, vxOk = !!sameV && "replyingToID" in v!, ids = (l: unknown[]) => (fxOk || vxOk ? l.filter(Boolean).map(String) : null);
+  const quotes = ids([fxOk && t!.quote?.id, vxOk && postId(String(v!.qrtURL ?? ""))]), to = ids([fxOk && t!.replying_to_status, vxOk && v!.replyingToID, ...(quotes ?? [])]);
+  if (f) return { author: f.handle, who: f, to, quotes, text: `${t!.text ?? ""}\n${t!.raw_text?.text ?? ""}${vOk.toLowerCase() === f.handle.toLowerCase() ? `\n${String(v!.text ?? "")}` : ""}` };
+  return vOk ? { author: vOk, who: null, to, quotes, text: String(v!.text ?? "") } : null;
 }
 /** What's wrong with this post as proof, or null if it's good. */
 export function checkPost(p: Post, id: string, want: { handle: string; /** only set when two people claim this account */ code: string; since: number; tag: string }): string | null {
